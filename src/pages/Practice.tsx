@@ -1,0 +1,243 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { QuestionCard, toggleSelection } from '../components/QuestionCard'
+import { ALL_SKILLS, DOMAINS, domainById, skillById } from '../content/blueprint'
+import { QUESTIONS, questionById } from '../content/index'
+import type { DomainId, OptionId, Question, SkillId } from '../content/types'
+import { buildExam, type ExamItem } from '../lib/exam'
+import { recordAnswer } from '../lib/progress'
+import { mulberry32, newSeed, shuffle } from '../lib/random'
+import { isCorrect } from '../lib/scoring'
+import { getState, setState } from '../lib/store'
+import type { AppState } from '../lib/storage'
+
+type Filter = 'all' | 'new' | 'missed'
+const COUNTS = [10, 20, 40, 0] as const // 0 = all
+
+export function pickPractice(
+  pool: readonly Question[],
+  attempts: AppState['attempts'],
+  scope: string,
+  filter: Filter,
+  count: number,
+  seed: number,
+): ExamItem[] {
+  let qs = pool.filter((q) => scope === 'mixed' || q.domain === scope || q.skill === scope)
+  if (filter === 'new') qs = qs.filter((q) => !attempts[q.id])
+  if (filter === 'missed') qs = qs.filter((q) => attempts[q.id] && !attempts[q.id].lastCorrect)
+  const n = count === 0 ? qs.length : Math.min(count, qs.length)
+  if (scope === 'mixed' && n > 0) return buildExam(qs, seed, n).items
+  const rand = mulberry32(seed)
+  return shuffle(qs, rand)
+    .slice(0, n)
+    .map((q) => ({ qid: q.id, order: shuffle(q.options.map((o) => o.id), rand) }))
+}
+
+interface Result {
+  qid: string
+  correct: boolean
+  sure: boolean
+}
+
+export function Practice() {
+  const [params, setParams] = useSearchParams()
+  const initialScope = params.get('skill') ?? params.get('domain') ?? 'mixed'
+  const [scope, setScope] = useState<string>(initialScope)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [count, setCount] = useState<number>(params.get('skill') ? 0 : 10)
+  const [items, setItems] = useState<ExamItem[] | null>(null)
+  const [index, setIndex] = useState(0)
+  const [selected, setSelected] = useState<OptionId[]>([])
+  const [revealed, setRevealed] = useState(false)
+  const [results, setResults] = useState<Result[]>([])
+
+  const start = useCallback(
+    (sc = scope) => {
+      const picked = pickPractice(QUESTIONS, getState().attempts, sc, filter, count, newSeed())
+      setItems(picked)
+      setIndex(0)
+      setSelected([])
+      setRevealed(false)
+      setResults([])
+    },
+    [scope, filter, count],
+  )
+
+  // Deep links (?skill= / ?domain=) start a drill immediately.
+  useEffect(() => {
+    if (params.get('skill') || params.get('domain')) {
+      setScope(initialScope)
+      start(initialScope)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params])
+
+  const item = items?.[index]
+  const q = item ? questionById.get(item.qid) : undefined
+  const ready = q ? selected.length === q.selectCount : false
+
+  const submit = useCallback(
+    (sure: boolean) => {
+      if (!q || !ready || revealed) return
+      setRevealed(true)
+      setResults((r) => [...r, { qid: q.id, correct: isCorrect(q, selected), sure }])
+      setState((s) => recordAnswer(s, q, selected, sure))
+    },
+    [q, ready, revealed, selected],
+  )
+
+  const next = useCallback(() => {
+    setIndex((i) => i + 1)
+    setSelected([])
+    setRevealed(false)
+  }, [])
+
+  useEffect(() => {
+    if (!q || !item) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
+      const n = Number(e.key)
+      if (!revealed && n >= 1 && n <= item.order.length) setSelected((s) => toggleSelection(q, s, item.order[n - 1]))
+      else if (e.key === 'Enter') revealed ? next() : submit(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [q, item, revealed, next, submit])
+
+  const scopeLabel = useMemo(() => {
+    if (scope === 'mixed') return 'Mixed (blueprint-weighted)'
+    if (scope.includes('.')) return skillById(scope as SkillId)?.name ?? scope
+    return domainById(scope as DomainId).name
+  }, [scope])
+
+  if (!items) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <header>
+          <h1 className="text-2xl font-bold tracking-tight">Practice</h1>
+          <p className="mt-1 text-muted">
+            Instant feedback with an explanation for every option. Mark answers you guessed as <em>not sure</em>. They go into your review queue even if they were right.
+          </p>
+        </header>
+        <div className="card space-y-4">
+          <label className="block text-sm font-medium">
+            Scope
+            <select className="field mt-1 w-full" value={scope} onChange={(e) => setScope(e.target.value)}>
+              <option value="mixed">Mixed: all domains, weighted like the exam</option>
+              {DOMAINS.map((d) => (
+                <optgroup key={d.id} label={`D${d.num}. ${d.name} (${d.weight}%)`}>
+                  <option value={d.id}>All of D{d.num}</option>
+                  {ALL_SKILLS.filter((s) => s.domain === d.id).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.id.toUpperCase()} {s.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <fieldset>
+            <legend className="text-sm font-medium">Questions</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {(['all', 'new', 'missed'] as Filter[]).map((f) => (
+                <button key={f} className={filter === f ? 'btn-primary' : 'btn'} onClick={() => setFilter(f)} aria-pressed={filter === f}>
+                  {{ all: 'Any', new: 'Not yet seen', missed: 'Missed last time' }[f]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="text-sm font-medium">How many</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {COUNTS.map((c) => (
+                <button key={c} className={count === c ? 'btn-primary' : 'btn'} onClick={() => setCount(c)} aria-pressed={count === c}>
+                  {c === 0 ? 'All' : c}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <button
+            className="btn-primary w-full"
+            onClick={() => {
+              setParams({})
+              start()
+            }}
+          >
+            Start practice
+          </button>
+          <p className="text-xs text-muted">Keyboard: 1–5 to select · Enter to check (as sure) / next.</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="card mx-auto max-w-2xl space-y-3">
+        <p>No questions match that selection ({scopeLabel}).</p>
+        <button className="btn" onClick={() => setItems(null)}>Change selection</button>
+      </div>
+    )
+  }
+
+  if (!q || !item) {
+    const correct = results.filter((r) => r.correct).length
+    const unsure = results.filter((r) => r.correct && !r.sure).length
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        <div className="card">
+          <h1 className="text-xl font-bold">Session complete</h1>
+          <p className="mt-1 text-muted">{scopeLabel}</p>
+          <p className="mt-4 text-4xl font-bold tabular-nums">
+            {correct}/{results.length}
+            <span className="ml-2 text-lg text-muted">{results.length ? Math.round((correct / results.length) * 100) : 0}%</span>
+          </p>
+          {unsure > 0 && <p className="mt-2 text-sm text-muted">{unsure} correct but unsure, so they were added to review.</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button className="btn-primary" onClick={() => start()}>Another round</button>
+            <button className="btn" onClick={() => setItems(null)}>Change selection</button>
+            <Link className="btn" to="/review">Go to review</Link>
+          </div>
+        </div>
+        {results.some((r) => !r.correct) && (
+          <div className="card">
+            <h2 className="mb-2 font-semibold">Missed</h2>
+            <ul className="space-y-1 text-sm">
+              {results.filter((r) => !r.correct).map((r) => {
+                const mq = questionById.get(r.qid)!
+                return (
+                  <li key={r.qid}>
+                    <Link className="text-accent underline" to={`/study/${mq.skill}`}>{skillById(mq.skill)?.name}</Link>
+                    <span className="text-muted"> · {mq.takeaway}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <span>{scopeLabel}</span>
+        <span className="tabular-nums">
+          {index + 1} / {items.length} · {results.filter((r) => r.correct).length} correct
+        </span>
+      </div>
+      <QuestionCard key={item.qid + index} question={q} order={item.order} selected={selected} onChange={setSelected} revealed={revealed} />
+      <div className="flex flex-wrap justify-end gap-2">
+        {!revealed ? (
+          <>
+            <button className="btn" disabled={!ready} onClick={() => submit(false)}>Check: not sure</button>
+            <button className="btn-primary" disabled={!ready} onClick={() => submit(true)}>Check: sure</button>
+          </>
+        ) : (
+          <button className="btn-primary" onClick={next}>{index + 1 < items.length ? 'Next question' : 'Finish'}</button>
+        )}
+      </div>
+    </div>
+  )
+}
