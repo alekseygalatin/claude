@@ -204,8 +204,9 @@ function ExamIntro() {
         </fieldset>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
           <li>The real exam: {EXAM.totalItems} items ({EXAM.scoredItems} scored, {EXAM.unscoredItems} unscored and not identified), {EXAM.minutes} minutes, pass at {EXAM.passScaled} on a {EXAM.scaleMin}–{EXAM.scaleMax} scale.</li>
-          <li>Multi-select items say how many to pick. They score all-or-nothing, with no partial credit.</li>
-          <li>Pace yourself at about 1:40 per item. Flag hard items and come back to them.</li>
+          <li>The real exam is scenario-based multiple choice only, so mock exams use single-answer items. The bank's "Choose TWO" items are practice-only.</li>
+          <li>Questions you haven't answered yet are picked first. Once you've practiced most of the bank, mock scores partly reflect memory, so treat them as optimistic.</li>
+          <li>Pace yourself at about 1:35 per item, which leaves 10 minutes to revisit flagged items.</li>
           <li>The scaled score here is an estimate. Anthropic doesn't publish its cut score, so we put 720 at 72% raw to be conservative.</li>
           <li>The exam resumes if you reload or close the tab. The timer keeps running.</li>
         </ul>

@@ -35,20 +35,26 @@ export interface ExamState {
   submittedAt?: number
 }
 
-/** Pick a blueprint-weighted, shuffled set of questions. Deterministic for a given seed. */
+/**
+ * Pick a blueprint-weighted, shuffled set of questions. Deterministic for a given seed.
+ * Questions in `seen` are used only after the unseen ones in the same domain run out, so
+ * mock scores measure judgment rather than memory of practice items.
+ */
 export function buildExam(
   pool: readonly Question[],
   seed: number,
   total: number = EXAM.totalItems,
   now: number = Date.now(),
   minutes: number = EXAM.minutes,
+  seen: ReadonlySet<string> = new Set(),
 ): ExamState {
   const rand = mulberry32(seed)
   const counts = allocate(total, DOMAINS.map((d) => ({ id: d.id, weight: d.weight })))
   const chosen: Question[] = []
   const leftovers: Question[] = []
   for (const dm of DOMAINS) {
-    const qs = shuffle(pool.filter((q) => q.domain === dm.id), rand)
+    const inDomain = shuffle(pool.filter((q) => q.domain === dm.id), rand)
+    const qs = [...inDomain.filter((q) => !seen.has(q.id)), ...inDomain.filter((q) => seen.has(q.id))]
     chosen.push(...qs.slice(0, counts[dm.id]))
     leftovers.push(...qs.slice(counts[dm.id]))
   }

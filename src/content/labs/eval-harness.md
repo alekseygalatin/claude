@@ -4,11 +4,13 @@
 
 **Skills exercised:** deriving evals from business processes (d4.2), experimental design with repeated runs (d4.3), LLM-as-judge design and bias (d4.6).
 
+**Tested with:** Python 3.12, `anthropic` 2.x, Claude Opus 5.5 (system under test) and Sonnet 5.5 (judge). Model IDs and prices change; check the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) before you run.
+
 ## Prerequisites
 
-- Python 3.10+, `pip install anthropic`
+- Python 3.10+, `pip install "anthropic>=2,<3"`
 - `ANTHROPIC_API_KEY` set
-- Budget: roughly 150–300 API calls; reduce `RUNS` if needed
+- Budget: 100 decision calls (10 cases × 5 runs × 2 variants) plus up to 20 judge calls, all short. Expect well under US$2; reduce `RUNS` if needed
 
 ## Steps
 
@@ -78,7 +80,9 @@ def decide(variant: str, case_input: str) -> dict:
         system=VARIANTS[variant],
         messages=[{"role": "user", "content": f"<request>{case_input}</request>"}],
     )
-    text = next(b.text for b in resp.content if b.type == "text")
+    text = next((b.text for b in resp.content if b.type == "text"), None)
+    if resp.stop_reason != "end_turn" or text is None:   # refusal or truncation: grade as a failure
+        return {"decision": f"no_answer:{resp.stop_reason}", "reason": ""}
     return json.loads(text)
 ```
 
@@ -106,22 +110,27 @@ def run_variant(variant: str):
     return outs, per_run, flaky
 
 if __name__ == "__main__":
+    import json
     results = {}
     for v in ("v1", "v2"):
         outs, per_run, flaky = run_variant(v)
         results[v] = outs
         print(f"{v}: mean acc={statistics.mean(per_run):.2f} stdev={statistics.pstdev(per_run):.3f} "
               f"per-run={per_run} flaky={sorted(flaky)}")
+    # Save outputs for the judge step: {variant: [[case_id, run, output], ...]}
+    with open("results.json", "w") as f:
+        json.dump(results, f, indent=1)
 ```
 
 ### 4. LLM judge for explanation quality, with an order swap
 
-The decision is graded by code. Explanation quality ("cites the right rule, no invented policy") needs a judge. Use a pairwise rubric and run every comparison **twice with the order swapped**:
+The decision is graded by code. Explanation quality ("cites the right rule, no invented policy") needs a judge. A judge can only check "cites the correct rule" if it sees the rules, so give it the **policy and the gold decision**. Use a pairwise rubric and run every comparison **twice with the order swapped**:
 
 ```python
 # judge.py
 import json
 import anthropic
+from sut import POLICY
 
 client = anthropic.Anthropic()
 JUDGE_MODEL = "claude-sonnet-5-5"
@@ -132,23 +141,30 @@ JUDGE_SCHEMA = {
     "required": ["winner", "rationale"],
     "additionalProperties": False,
 }
-RUBRIC = """Compare two explanations of the same refund decision.
-Prefer the one that (1) cites the correct policy rule, (2) invents no policy, (3) is concise.
-Length alone is not a reason to prefer an answer. Answer 'tie' if they are equally good."""
+RUBRIC = f"""Compare two explanations of the same, already-correct refund decision.
+The refund policy is:
+<policy>
+{POLICY}
+</policy>
+Prefer the one that (1) cites the policy rule that actually decides this case, (2) states nothing that
+is not in the policy, (3) is concise. Length alone is not a reason to prefer an answer.
+Answer 'tie' if they are equally good."""
 
-def judge(case_input: str, first: str, second: str) -> str:
+def judge(case_input: str, gold: str, first: str, second: str) -> str:
     resp = client.messages.create(
         model=JUDGE_MODEL, max_tokens=1500,
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": JUDGE_SCHEMA}},
         system=RUBRIC,
         messages=[{"role": "user", "content":
-                   f"<request>{case_input}</request>\n<first>{first}</first>\n<second>{second}</second>"}],
+                   f"<request>{case_input}</request>\n<correct_decision>{gold}</correct_decision>\n"
+                   f"<first>{first}</first>\n<second>{second}</second>"}],
     )
-    return json.loads(next(b.text for b in resp.content if b.type == "text"))["winner"]
+    text = next((b.text for b in resp.content if b.type == "text"), None)
+    return json.loads(text)["winner"] if resp.stop_reason == "end_turn" and text else "tie"
 
-def compare(case_input: str, a: str, b: str) -> dict:
-    ab = judge(case_input, a, b)           # a shown first
-    ba = judge(case_input, b, a)           # b shown first
+def compare(case_input: str, gold: str, a: str, b: str) -> dict:
+    ab = judge(case_input, gold, a, b)     # a shown first
+    ba = judge(case_input, gold, b, a)     # b shown first
     a_wins = (ab == "first") + (ba == "second")
     b_wins = (ab == "second") + (ba == "first")
     consistent = (ab, ba) in {("first", "second"), ("second", "first"), ("tie", "tie")}
@@ -156,7 +172,30 @@ def compare(case_input: str, a: str, b: str) -> dict:
     return {"a_wins": a_wins, "b_wins": b_wins, "consistent": consistent, "position_pick": position_pick}
 ```
 
-Run it on run-0 outputs of `v1` vs `v2` for every case, then report: v2 win rate, consistency rate, and the share of comparisons where the **same position** won both orders (position bias).
+Run it on the run-0 outputs of `v1` vs `v2`. Judge only cases where **both** variants reached the gold decision; otherwise you'd be comparing explanations of different decisions, and the decision is already graded by code.
+
+```python
+# run_judge.py
+import json
+from cases import CASES
+from judge import compare
+
+results = json.load(open("results.json"))
+run0 = {v: {cid: o for cid, r, o in results[v] if r == 0} for v in ("v1", "v2")}
+rows = []
+for c in CASES:
+    a, b = run0["v1"][c["id"]], run0["v2"][c["id"]]
+    if a["decision"] == b["decision"] == c["expected"]:
+        rows.append(compare(c["input"], c["expected"], a["reason"], b["reason"]) | {"id": c["id"]})
+n = len(rows)
+print(f"judged {n} of {len(CASES)} cases (both variants correct)")
+if n:
+    print(f"v2 order-consistent win rate: {sum(r['b_wins'] == 2 for r in rows) / n:.2f}")
+    print(f"consistency rate: {sum(r['consistent'] for r in rows) / n:.2f}")
+    print(f"same position won both orders (position bias): {sum(r['position_pick'] for r in rows) / n:.2f}")
+```
+
+With only about 10 judged pairs these rates are very rough (one pair moves them by 10 points); the point is to see the method. A real judge evaluation needs far more pairs.
 
 ### 5. Calibrate the judge against a human
 
@@ -175,5 +214,5 @@ Label 10 comparisons yourself (blind to variant). Compute agreement between your
 - [ ] Derived at least one test case per business rule, plus boundary, conflict and injection cases
 - [ ] Graded decisions with deterministic code and reported mean and spread across repeated runs
 - [ ] Identified flaky cases whose decision changes between runs
-- [ ] Ran a pairwise LLM judge in both orders and measured position bias and consistency
+- [ ] Gave the judge the policy and the gold decision, judged only cases both variants got right, and ran each comparison in both orders to measure position bias and consistency
 - [ ] Checked judge agreement against a small set of human labels

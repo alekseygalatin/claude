@@ -4,10 +4,12 @@
 
 **Skills exercised:** model version migration (d4.7), experimental design for configuration comparison (d4.3), architecture decision records (d6.1).
 
+**Tested with:** Python 3.12, `anthropic` 2.x. Model IDs, prices and per-model parameter rules change; check the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) and the candidate's migration notes before you run. **Cost:** 100 short calls (10 cases × 5 runs × 2 models), well under US$1 on Sonnet-class models.
+
 ## Prerequisites
 
 - Completed the **eval-harness** lab (reuses `cases.py` and the policy prompt), or any eval set with deterministic grading
-- Python 3.10+, `pip install anthropic`
+- Python 3.10+, `pip install "anthropic>=2,<3"`
 - `ANTHROPIC_API_KEY` set
 - This lab compares `claude-sonnet-5` (current, pinned) with `claude-sonnet-5-5` (candidate). Substitute the pair you actually run.
 
@@ -45,7 +47,9 @@ def one(model: str, case: dict):
         messages=[{"role": "user", "content": f"<request>{case['input']}</request>"}],
     )
     latency = time.perf_counter() - t0
-    decision = json.loads(next(b.text for b in r.content if b.type == "text"))["decision"]
+    text = next((b.text for b in r.content if b.type == "text"), None)
+    # A refusal or truncation is a wrong answer for grading purposes, not a crash.
+    decision = json.loads(text)["decision"] if r.stop_reason == "end_turn" and text else None
     pin, pout = PRICES[model]
     cost = (r.usage.input_tokens * pin + r.usage.output_tokens * pout) / 1e6
     return {"case": case["id"], "ok": decision == case["expected"], "latency": latency,
@@ -56,12 +60,20 @@ def evaluate(model: str):
     with ThreadPoolExecutor(max_workers=8) as pool:
         return list(pool.map(lambda c: one(model, c), jobs))
 
-def bootstrap_diff(a: list[int], b: list[int], iters: int = 5000, seed: int = 0):
+def case_acc(rows, case_id):
+    return statistics.mean(r["ok"] for r in rows if r["case"] == case_id)
+
+def paired_case_bootstrap(cur, cand, iters: int = 5000, seed: int = 0):
+    """95% CI for the accuracy difference, resampling CASES, not individual trials.
+
+    The 5 runs of one case are strongly correlated (a case a model gets wrong, it tends to get wrong
+    every time), so the 50 trials are NOT 50 independent observations: the unit is the case, effective
+    n is about 10. Both models saw the same cases, so we pair them: one difference per case."""
+    ids = [c["id"] for c in CASES]
+    d = {cid: case_acc(cand, cid) - case_acc(cur, cid) for cid in ids}
     rng = random.Random(seed)
-    diffs = sorted(
-        statistics.mean(rng.choices(b, k=len(b))) - statistics.mean(rng.choices(a, k=len(a)))
-        for _ in range(iters))
-    return diffs[int(0.025 * iters)], diffs[int(0.975 * iters)]
+    diffs = sorted(statistics.mean(d[c] for c in rng.choices(ids, k=len(ids))) for _ in range(iters))
+    return statistics.mean(d.values()), diffs[int(0.025 * iters)], diffs[int(0.975 * iters)]
 
 def summary(name, rows):
     lat = sorted(r["latency"] for r in rows)
@@ -73,26 +85,27 @@ def summary(name, rows):
 if __name__ == "__main__":
     cur, cand = evaluate(CURRENT), evaluate(CANDIDATE)
     summary(CURRENT, cur); summary(CANDIDATE, cand)
-    lo, hi = bootstrap_diff([r["ok"] for r in cur], [r["ok"] for r in cand])
-    print(f"accuracy diff (candidate - current) 95% CI: [{lo:+.3f}, {hi:+.3f}]")
+    diff, lo, hi = paired_case_bootstrap(cur, cand)
+    print(f"accuracy diff (candidate - current) {diff:+.3f}, paired case-level 95% CI: [{lo:+.3f}, {hi:+.3f}]")
     # Per-case regressions matter more than the average
     for c in CASES:
-        a = statistics.mean(r["ok"] for r in cur if r["case"] == c["id"])
-        b = statistics.mean(r["ok"] for r in cand if r["case"] == c["id"])
+        a, b = case_acc(cur, c["id"]), case_acc(cand, c["id"])
         if b < a:
             print(f"  REGRESSION {c['id']}: {a:.1f} -> {b:.1f}")
 ```
 
 ### 3. Interpret the numbers
 
-- If the confidence interval for the accuracy difference spans zero, you have **no evidence** of a quality change at this sample size — either add cases/runs or treat it as parity.
+- If the confidence interval for the accuracy difference spans zero, you have **no evidence** of a quality change at this sample size. That is not proof of parity: with about 10 effective observations the interval is wide. Add *cases* (more runs of the same cases add little), or decide whether the whole interval is acceptable — for example, "a drop of more than 5 points is ruled out" (a non-inferiority argument).
+- Why not bootstrap the 50 trials directly? Suppose the current model fails one case on all 5 runs and the candidate passes everything. Treating the 50 trials as independent gives a CI that excludes zero; resampling the 10 cases gives one that includes it. The trial-level interval is too narrow because it counts one stubborn case five times.
+- The p95 latency here was measured with 8 requests in flight and SDK retries enabled, so it includes client-side queueing and any backoff. Compare the two models under the same load, and measure production-like latency separately.
 - Check per-case regressions: a candidate that is better on average but newly fails a compliance-critical case (e.g. `over-500` escalation) may be a no-go.
 - Compare output tokens as well as price: different tokenizers and verbosity change real cost per task.
 - Re-tune effort for the candidate rather than assuming the old setting transfers.
 
 ### 4. Plan the rollout
 
-Even with a green eval: keep the model ID **pinned** in config (never an alias that moves), shadow or canary a small share of traffic, watch the same metrics in production, and keep a one-line rollback (revert the pinned ID).
+Even with a green eval: keep the model ID **pinned** in config (from Claude 4.6 on, every model ID is a pinned snapshot; older models also had aliases that moved, and a gateway alias your own platform team repoints moves too), shadow or canary a small share of traffic, watch the same metrics in production, and keep a one-line rollback (revert the pinned ID).
 
 ### 5. Write the ADR
 
@@ -104,7 +117,7 @@ Proposed — 2026-12-07
 
 ## Context
 - Current: claude-sonnet-5 (pinned). Candidate: claude-sonnet-5-5.
-- Eval: 10 policy cases x 5 runs per model, deterministic grading, identical request shape.
+- Eval: 10 policy cases × 5 runs per model (effective n ≈ 10 cases), deterministic grading, identical request shape and load.
 - Breaking-change review: request sends no `thinking` or forced `tool_choice`; no code change required.
 
 ## Options considered
@@ -117,8 +130,8 @@ Proposed — 2026-12-07
 
 | Metric | Current | Candidate |
 |---|---|---|
-| Accuracy (mean, 50 trials) | | |
-| Accuracy diff 95% CI | | |
+| Accuracy (mean over 10 cases × 5 runs) | | |
+| Accuracy diff, paired case-level 95% CI | | |
 | p95 latency | | |
 | Cost per request | | |
 | Per-case regressions | | |
@@ -144,6 +157,6 @@ Proposed — 2026-12-07
 
 - [ ] Reviewed the candidate model's migration notes and confirmed the request shape is valid for both models
 - [ ] Ran the same eval with repeated runs on both models with an identical request apart from `model`
-- [ ] Reported accuracy with a bootstrap confidence interval, per-case regressions, p95 latency and cost per request
+- [ ] Reported accuracy with a paired, case-level bootstrap confidence interval (not one that treats repeated runs as independent), per-case regressions, p95 latency under stated load, and cost per request
 - [ ] Planned a pinned-ID canary rollout with a one-line rollback
 - [ ] Wrote an ADR with context, options, decision, consequences and revisit triggers

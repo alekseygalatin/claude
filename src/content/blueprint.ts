@@ -2,7 +2,8 @@ import type { Domain, DomainId, Skill, SkillId } from './types'
 
 /**
  * CCAR-P blueprint per Exam Guide v1.1 (effective 7 Dec 2026), as reported consistently by
- * several third-party sources. Skill numbering here is contiguous and our own; the official
+ * several third-party sources. Item counts, timing, scoring and the multiple-choice-only format are
+ * confirmed on the official Partner Academy certification FAQ. Skill numbering here is contiguous and our own; the official
  * guide may number them differently.
  */
 export const EXAM = {
@@ -122,11 +123,13 @@ export const domainById = (id: DomainId): Domain => {
 export const skillById = (id: SkillId): Skill | undefined => ALL_SKILLS.find((s) => s.id === id)
 
 export const OFFICIAL_RESOURCES = [
-  { title: 'Claude Developer Platform docs', url: 'https://docs.claude.com/en/home' },
+  { title: 'Claude Developer Platform docs', url: 'https://platform.claude.com/docs/en/home' },
   { title: 'Claude Code docs', url: 'https://code.claude.com/docs/en/overview' },
   { title: 'Model Context Protocol', url: 'https://modelcontextprotocol.io/' },
   { title: 'Anthropic Academy (free courses)', url: 'https://anthropic.skilljar.com/' },
-  { title: 'Building effective agents (Anthropic engineering)', url: 'https://www.anthropic.com/engineering/building-effective-agents' },
-  { title: 'Effective context engineering for AI agents', url: 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents' },
+  { title: 'Building effective agents (Anthropic engineering)', url: 'https://www.anthropic.com/research/building-effective-agents' },
+  { title: 'Effective context engineering for AI agents', url: 'https://www.anthropic.com/research/effective-context-engineering-for-ai-agents' },
   { title: 'Claude Partner Network / certification portal', url: 'https://anthropic-partners.skilljar.com/' },
+  { title: 'Official certification FAQ (format, scoring, fees)', url: 'https://anthropic-partners.skilljar.com/page/faq-certifications' },
+  { title: 'Official certification policies (retakes, validity)', url: 'https://anthropic-partners.skilljar.com/page/policies-certifications' },
 ]

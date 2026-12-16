@@ -64,20 +64,32 @@ Rules (the content tests enforce the mechanical ones):
 1. **Scenario stems**: 60–150 words; a named (fictional) organization, the current design, what's going wrong or
    what's needed, and at least one explicit constraint. End with a clear ask: "Which approach BEST…", "What should
    the architect do FIRST?", "Which TWO changes…".
-2. **Single** = 4 options (A–D), exactly one correct. **Multi** = 5 options (A–E), stem contains
+2. **Single** = 4 options (A–D), exactly one correct. The real exam is scenario-based multiple choice only, and
+   mock exams draw only single items. **Multi** items (practice-only) = 5 options (A–E), stem contains
    `(Choose TWO.)` (or THREE), `selectCount` matches the number of correct options. About 25% of items are multi.
 3. **Options are shuffled at display time**: never write "all/none of the above", never refer to another option by
    letter in `text` or `why`.
 4. **Distractors must be plausible** — each should embody a real trap (detective-instead-of-preventive, prompt-only
    rule, bigger model, over-engineering, premature optimization, wrong layer, ignoring the binding constraint).
-   Keep option lengths similar; the correct answer must **not** usually be the longest.
+   **No cues** (the content tests enforce the measurable ones):
+   - Each correct option is 0.8–1.2× the mean distractor length. Across a domain the key must not be predictably the
+     longest, the second-longest or the shortest, and in multi items the keys must not be the k longest.
+   - Spread the key across positions A–D and vary multi key pairs (options are shuffled, but exports are not).
+   - Don't put absolutes ("always", "never", "forever") only in distractors, or best-practice vocabulary (eval,
+     trace, scoped, validate) only in keys. Give distractors the same vocabulary used at the wrong time or layer.
+   - Don't echo stem wording only in the key, and don't name the principle being tested ("enforce…") in the key.
+   - No strawmen: every distractor is something a competent but hurried architect might pick.
+   - Include counter-items where the usual trap is right (a bigger model after traces rule out retrieval and
+     prompt; a prompt fix for a low-stakes issue; a detective control for a low-impact reversible action), so no
+     option type can be eliminated on sight.
 5. **Every option has a `why`** (1–3 sentences) explaining why it is right or wrong *for this scenario*.
 6. `takeaway`: one sentence stating the principle tested.
-7. **Accuracy**: product facts (API parameters, cache rules, model tiers, Claude Code settings/hooks/permission
+7. **Accuracy**: scope claims to the models they apply to ("Claude 4.6 and later"), never "current models". Product facts (API parameters, cache rules, model tiers, Claude Code settings/hooks/permission
    modes, MCP, Agent SDK, Bedrock/Vertex/Foundry) must match current official docs. When unsure of a specific number
    or name, test the principle instead. Never invent features.
-8. `refs`: only official URLs you are confident exist (docs.claude.com, code.claude.com, modelcontextprotocol.io,
-   anthropic.com/engineering, anthropic.com/news). Omit rather than guess.
+8. `refs`: only official URLs you are confident exist, using canonical (non-redirecting) paths:
+   platform.claude.com/docs/en/…, code.claude.com/docs/en/…, modelcontextprotocol.io/specification/latest/…,
+   anthropic.com/engineering, anthropic.com/news. Omit rather than guess.
 9. **Original content only.** Do not copy questions from third-party prep sites.
 10. Spread items evenly across the domain's skills, vary difficulty (≈30% 1, 45% 2, 25% 3), vary industries.
 
@@ -96,9 +108,9 @@ Rules (the content tests enforce the mechanical ones):
 ## Exam traps
 (bullets: the tempting wrong answer and why it's wrong)
 ## Worked scenario
-(short scenario + reasoning to the answer)
+(short scenario + reasoning to the answer; must NOT reuse a bank question's scenario, numbers or decision)
 ## Check yourself
-(3 short recall prompts, answers in <details><summary>Answer</summary>…</details>)
+(3 short recall prompts, answers in <details><summary>Answer</summary>…</details>; don't mirror bank questions)
 ## Official references
 (links)
 ```
@@ -113,5 +125,5 @@ At least 4 per skill: decision rules, definitions, key facts, and "when would yo
 
 ## Labs — `src/content/labs/<id>.md` + metadata in `src/content/labs/index.ts`
 
-Each lab: goal, prerequisites, numbered steps with code snippets, "What to observe", and a final `## Checklist`
+Each lab: goal, prerequisites (with pinned major versions, a "tested with" line and a rough cost estimate), numbered steps with code snippets, "What to observe", and a final `## Checklist`
 section of `- [ ] ` items (≥4) that the site renders as persistent checkboxes.

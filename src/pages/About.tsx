@@ -41,7 +41,7 @@ export function About() {
           {EXAM.guideVersion}. It is not affiliated with or endorsed by Anthropic.
         </p>
         <p className="text-sm text-muted">
-          Every question, lesson, flashcard and lab is original practice material written to the published blueprint. None of it is real exam content. The blueprint here (domains, weights and the 39 skills) comes from several independent public summaries of the official guide, which matched each other. Always check details against the official exam guide on the Partner Academy.
+          Every question, lesson, flashcard and lab is original practice material written to the published blueprint. None of it is real exam content. The exam format (scenario-based multiple choice only, 70 items, 120 minutes, 720 to pass), fee and retake rules are confirmed on the official certification FAQ and policies pages. The blueprint here (domains, weights and the 39 skills) comes from public third-party summaries of the official guide, which matched each other. Always check details against the official exam guide on the Partner Academy.
         </p>
         <p className="text-sm text-muted">
           Bank: {QUESTIONS.length} questions · {FLASHCARDS.length} flashcards · {LABS.length} labs.

@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import { DOMAINS } from '../content/blueprint'
 import type { DomainId, OptionId, Question } from '../content/types'
 import { allocate, buildExam, remainingMs } from './exam'
+import { mockPool, seenQuestionIds, startExam } from './examActions'
 import { recordAnswer, readiness } from './progress'
 import { mulberry32, shuffle } from './random'
 import { domainBreakdown, isCorrect, scaledScore } from './scoring'
@@ -98,6 +99,23 @@ describe('exam', () => {
   it('shuffles option order but keeps every option', () => {
     const exam = buildExam(pool(20), 3, 70, 0)
     for (const item of exam.items) expect([...item.order].sort()).toEqual(['A', 'B', 'C', 'D'])
+  })
+  it('prefers questions the learner has not seen yet', () => {
+    const all = pool(20)
+    const seen = new Set(all.filter((x) => x.domain === 'd6' && Number(x.id.split('-')[1]) < 15).map((x) => x.id))
+    const exam = buildExam(all, 5, 70, 0, 120, seen)
+    const d6 = exam.items.filter((i) => i.qid.startsWith('d6-'))
+    expect(d6).toHaveLength(5)
+    expect(d6.every((i) => !seen.has(i.qid))).toBe(true)
+  })
+  it('mock exams use single-answer items only and track seen ids', () => {
+    const mixed = [...pool(20), q('d1-900', 'd1', ['A', 'B'], 'multi')]
+    expect(mockPool(mixed).some((x) => x.type === 'multi')).toBe(false)
+    let s = emptyState()
+    s = { ...s, attempts: { 'd1-001': { seen: 1, correct: 1, lastCorrect: true, lastAt: 0 } } }
+    expect(seenQuestionIds(s).has('d1-001')).toBe(true)
+    const started = startExam(s, mixed, 70, 120, 0)
+    expect(started.currentExam!.items.some((i) => i.qid === 'd1-900')).toBe(false)
   })
   it('computes remaining time and floors at zero', () => {
     const exam = buildExam(pool(20), 3, 70, 1000)

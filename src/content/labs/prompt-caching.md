@@ -6,9 +6,9 @@
 
 ## Prerequisites
 
-- Python 3.10+ and `pip install anthropic`
+- Python 3.10+ and `pip install "anthropic>=2,<3"` (tested with `anthropic` 2.x)
 - `ANTHROPIC_API_KEY` set (or an `ant auth login` profile)
-- About 10 minutes of wall-clock time and a few cents of API spend
+- About 10 minutes of wall-clock time. **Cost:** each call sends a prefix of a few thousand tokens; the full lab with 50 questions is roughly US$0.10–0.50 on Opus 5.5
 
 > Model IDs and prices change. This lab uses `claude-opus-5-5`; check the current model list and pricing page before you compute final numbers.
 
@@ -97,9 +97,11 @@ Then move the timestamp into the user message instead and confirm hits come back
 
 ### 4. Compute the savings
 
+Add this to `cache_lab.py` **above** the `if __name__ == "__main__":` block, then add `report(results)` as the last line inside that block, so it runs on the results from step 2:
+
 ```python
-# Fill in from the current pricing page ($ per million tokens).
-PRICE = {"input": 4.00, "output": 20.00, "cache_write_5m": 5.00, "cache_read": 0.20}
+# Fill in from the current pricing page ($ per million tokens). These are Claude Opus 5.5 prices.
+PRICE = {"input": 4.00, "output": 20.00, "cache_write_5m": 5.00, "cache_write_1h": 8.00, "cache_read": 0.20}
 
 def cost(u) -> float:
     return (u.input_tokens * PRICE["input"]
@@ -111,17 +113,18 @@ def cost_uncached(u) -> float:
     all_in = u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens
     return (all_in * PRICE["input"] + u.output_tokens * PRICE["output"]) / 1_000_000
 
-actual = sum(cost(u) for u, _ in results)
-baseline = sum(cost_uncached(u) for u, _ in results)
-print(f"cached=${actual:.4f} uncached=${baseline:.4f} saving={(1 - actual / baseline):.0%}")
+def report(results):
+    actual = sum(cost(u) for u, _ in results)
+    baseline = sum(cost_uncached(u) for u, _ in results)
+    print(f"cached=${actual:.4f} uncached=${baseline:.4f} saving={(1 - actual / baseline):.0%}")
 ```
 
 Extend the loop to 50 questions and re-run the calculation. Then compute the break-even: how many requests within the TTL does a 5-minute cache need before it beats no caching? Repeat with `"ttl": "1h"` (higher write multiplier) and compare.
 
 ## What to observe
 
-- Request 1 shows `cache_creation_input_tokens` ≈ prefix size and `cache_read_input_tokens = 0`; requests 2..n show the reverse.
-- Latency (time to first token) usually drops on hits for long prefixes.
+- On a cold run, request 1 shows `cache_creation_input_tokens` ≈ prefix size and `cache_read_input_tokens = 0`; requests 2..n show the reverse. If you re-run the script within 5 minutes, request 1 is already a **hit**, because the entry from the previous run is still warm (and each hit refreshes the timer). Wait more than 5 minutes, or change one byte of the handbook, to see the write again.
+- The latency printed here is **total request latency** for a non-streaming call, which includes generating the answer. It usually drops on hits for long prefixes. To measure time to first token, call `client.messages.stream(...)` and time the first text event instead.
 - The timestamp at the top produces a fresh cache **write on every call** — you pay the write premium with no reads. Moving volatile content after the breakpoint fixes it.
 - The saving grows with the number of reuses within the TTL; with very few reuses, caching can cost slightly more than not caching.
 - If `cache_creation_input_tokens` is always 0, your prefix is below the model's minimum cacheable length.

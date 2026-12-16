@@ -13,8 +13,18 @@ export const EXAM_LENGTHS = [
   { items: 15, minutes: 26, label: 'Quick check', detail: '15 items · 26 min' },
 ] as const
 
+/** Ids the learner has already answered in practice, review or an earlier mock exam. */
+export const seenQuestionIds = (s: AppState): Set<string> =>
+  new Set([...Object.keys(s.attempts), ...s.exams.flatMap((e) => e.items.map((i) => i.qid))])
+
+/**
+ * The real exam is scenario-based multiple choice only (official certification FAQ), so mock
+ * exams draw single-answer items; multi-select items stay available as practice.
+ */
+export const mockPool = <T extends { type: string }>(pool: readonly T[]): T[] => pool.filter((q) => q.type === 'single')
+
 export function startExam(s: AppState, pool: Parameters<typeof buildExam>[0], items: number, minutes: number, now = Date.now()): AppState {
-  return { ...s, currentExam: buildExam(pool, newSeed(), items, now, minutes) }
+  return { ...s, currentExam: buildExam(mockPool(pool), newSeed(), items, now, minutes, seenQuestionIds(s)) }
 }
 
 export function updateExam(s: AppState, f: (e: ExamState) => ExamState): AppState {

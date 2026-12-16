@@ -4,11 +4,13 @@
 
 **Skills exercised:** cost and latency optimisation (d4.5), relieving the binding performance constraint (d3.3).
 
+**Tested with:** Python 3.12, `anthropic` 2.x, Claude Opus 5.5. Model IDs and prices change; copy current values from the [pricing page](https://platform.claude.com/docs/en/about-claude/pricing). **Cost:** 120 short classification calls (60 sync + 60 batch), roughly US$0.10–0.30.
+
 ## Prerequisites
 
-- Python 3.10+, `pip install anthropic`
+- Python 3.10+, `pip install "anthropic>=2,<3"`
 - `ANTHROPIC_API_KEY` set
-- Patience: a batch usually finishes well within an hour but can take up to 24 hours; results stay available for 29 days
+- Patience: a batch usually finishes well within an hour, but requests not processed within 24 hours expire (and aren't billed); results stay available for 29 days. One batch holds at most 100,000 requests or 256 MB
 
 ## Steps
 
@@ -39,18 +41,34 @@ def make_tickets(n: int = 60, seed: int = 7):
 
 ```python
 # common.py
+import json
+
 MODEL = "claude-opus-5-5"
-SYSTEM = ("Classify the support ticket into exactly one of: billing, bug, how_to, privacy, shipping. "
-          "Reply with the label only.")
+LABELS = ["billing", "bug", "how_to", "privacy", "shipping"]
+SYSTEM = "Classify the support ticket into exactly one category."
+# An enum in a structured output makes every answer one of the five labels: no "Billing." vs "billing".
+SCHEMA = {
+    "type": "object",
+    "properties": {"label": {"type": "string", "enum": LABELS}},
+    "required": ["label"],
+    "additionalProperties": False,
+}
 
 def params(ticket_text: str) -> dict:
     return {
         "model": MODEL,
         "max_tokens": 1000,
-        "output_config": {"effort": "low"},
+        "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
         "system": SYSTEM,
         "messages": [{"role": "user", "content": ticket_text}],
     }
+
+def label_of(msg) -> str:
+    """The label, or a marker for refusals and truncations (graded as wrong)."""
+    text = next((b.text for b in msg.content if b.type == "text"), None)
+    if msg.stop_reason != "end_turn" or text is None:
+        return f"no_answer:{msg.stop_reason}"
+    return json.loads(text)["label"]
 
 # $ per million tokens — copy current values from the pricing page.
 PRICE_IN, PRICE_OUT = 4.00, 20.00
@@ -68,7 +86,7 @@ def cost(input_tokens: int, output_tokens: int, batch: bool = False) -> float:
 import time
 from concurrent.futures import ThreadPoolExecutor
 import anthropic
-from common import params, cost
+from common import params, cost, label_of
 from tickets import make_tickets
 
 client = anthropic.Anthropic()  # retries 429/5xx with backoff by default
@@ -76,7 +94,7 @@ client = anthropic.Anthropic()  # retries 429/5xx with backoff by default
 def classify(t):
     t0 = time.perf_counter()
     r = client.messages.create(**params(t["text"]))
-    label = next(b.text for b in r.content if b.type == "text").strip()
+    label = label_of(r)
     return t["id"], label, r.usage.input_tokens, r.usage.output_tokens, time.perf_counter() - t0
 
 if __name__ == "__main__":
@@ -100,7 +118,7 @@ import time
 import anthropic
 from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
 from anthropic.types.messages.batch_create_params import Request
-from common import params, cost
+from common import params, cost, label_of
 from tickets import make_tickets
 
 client = anthropic.Anthropic()
@@ -126,7 +144,7 @@ if __name__ == "__main__":
             failed.append((res.custom_id, res.result.type))    # errored / canceled / expired
             continue
         msg = res.result.message
-        label = next(b.text for b in msg.content if b.type == "text").strip()
+        label = label_of(msg)
         correct += label == tickets[res.custom_id]["label"]    # key by custom_id, never by position
         tin += msg.usage.input_tokens
         tout += msg.usage.output_tokens
@@ -146,11 +164,11 @@ Fill in:
 | Accuracy | | |
 | Failure handling | client retries | per-item `errored`/`expired` results to resubmit |
 
-Then classify these workloads as *sync* or *batch* and justify each: live chat routing; nightly re-tagging of 2M historical tickets; an eval suite run before each release; a fraud check that blocks checkout.
+Then classify these workloads as *sync* or *batch* and justify each: live chat routing; nightly re-tagging of 2M historical tickets (how many batches does that take at 100,000 requests per batch?); an eval suite run before each release; a fraud check that blocks checkout.
 
 ## What to observe
 
-- Same model and prompt → same accuracy; the batch saves 50% on tokens but gives up interactive latency.
+- Same model and prompt → statistically indistinguishable accuracy (with 60 tickets, a difference of a ticket or two is noise); the batch saves 50% on tokens but gives up interactive latency.
 - Batch results are unordered and can partially fail; your code must key by `custom_id` and resubmit only failed items.
 - Synchronous throughput is bounded by rate limits and concurrency; batches move that scheduling to the provider.
 - Prompt caching can stack with batching when requests share a long prefix.
@@ -161,5 +179,6 @@ Then classify these workloads as *sync* or *batch* and justify each: live chat r
 - [ ] Ran the same workload synchronously with bounded concurrency and recorded p50/p95 latency and cost
 - [ ] Submitted a Message Batch, polled until `ended`, and read results keyed by `custom_id`
 - [ ] Handled non-succeeded results without assuming result order
+- [ ] Constrained labels with an enum in a structured output and graded refusals or truncations as failures
 - [ ] Compared cost, wall-clock time and accuracy in a table
 - [ ] Classified four example workloads as sync or batch with a justification

@@ -6,15 +6,17 @@ and there are only a handful of patterns to recognise.
 
 ## The exam at a glance (guide v1.1, from 7 Dec 2026)
 
+> **Where these facts come from.** Item count, time, passing score, score report, fee, retake waits and validity are confirmed on the official Anthropic Partner Academy certification FAQ and policies pages. The domain weights and the 39 skills come from third-party summaries of exam guide v1.1, which agree with each other; check them against the official exam guide on the Partner Academy.
+
 | | |
 |---|---|
 | Items | 70 (60 scored + 10 unscored trial items you cannot identify) |
 | Time | 120 minutes, about **1 min 43 s per item** |
-| Item types | Scenario-based multiple choice (one answer) and multiple response (the stem says how many). Multiple response is **all-or-nothing**. |
+| Item types | Scenario-based **multiple choice only** (official FAQ). This site also has some "Choose TWO" items for practice; they are excluded from mock exams. |
 | Passing score | 720 on a 100–1,000 scaled score. This is not "72%". The cut comes from a standard-setting study. |
 | Score report | Pass/fail, scaled score, and % correct per domain |
 | Delivery | Pearson VUE, online proctored or test centre. Closed book, no AI tools. |
-| Fee / validity | US$175 · valid 12 months · free non-proctored renewal assessment |
+| Fee / validity | US$175 · valid 12 months · free open-book online renewal assessment |
 | Retakes | Waits of 14 / 30 / 90 days after successive failures. Max 4 attempts in a rolling 12 months. |
 | Recommended background | 3+ yrs systems architecture and 6+ months hands-on production work with Claude. Architect – Foundations (CCAR-F) is recommended but not required. |
 
@@ -22,7 +24,7 @@ and there are only a handful of patterns to recognise.
 
 | Domain | Weight | ≈ items of 60 scored |
 |---|---|---|
-| D3 Integration | **21%** | 13 |
+| D3 Integration | **21%** | 12 |
 | D1 Solution Design and Architecture | 18% | 11 |
 | D4 Evaluation, Testing, and Optimization | 17% | 10 |
 | D5 Governance, Safety, and Risk Management | 16% | 10 |
@@ -45,7 +47,7 @@ D3 + D1 + D4 + D5 make up **72%** of the exam, so spend your time there first.
 2. **Underline the binding constraint.** Look for *must*, *cannot*, *regulated*, *within the EU*, *irreversible*, *under 2 s*, *budget*, *no new infrastructure*, *small team*. The right answer satisfies it. Distractors often solve a different problem well.
 3. **Name the failure layer** before you look at the options: retrieval, prompt, tool, model, orchestration, permissions, or process?
 4. **Eliminate the distractors you recognise** (see below), then choose between the remaining two by asking: *which is simpler, enforced, and measurable?*
-5. **For multi-select items, judge each option on its own merits** (true/false against the scenario), then check that you have exactly the number asked for.
+5. **Judge each option on its own merits** (true or false against the scenario) before comparing them. On this site's practice-only "Choose TWO" items, also check that you picked exactly the number asked for.
 
 ## Distractor patterns to recognise
 
@@ -76,9 +78,9 @@ D3 + D1 + D4 + D5 make up **72%** of the exam, so spend your time there first.
 
 ## Time management
 
-- Budget **about 100 s per item**. At the 60-minute mark you should be past item 35.
-- If you're stuck after 2 minutes, **pick your best guess, flag it, and move on**. Blank answers score zero, so always answer.
-- Save about 10 minutes for flagged items. Change an answer only if you can name the clue you missed. First instincts are usually right when you followed the method.
+- Budget **about 94 s per item** (110 minutes for 70 items), which leaves 10 minutes for flagged items. At the 60-minute mark you should be around item 38.
+- If you're stuck after about 90 seconds, **pick your best guess, flag it, and move on**. Blank answers score zero, so always answer.
+- On review, change an answer when you can name the clue you missed. Research on answer-changing finds that reasoned changes go from wrong to right more often than the reverse, so don't cling to a first instinct you can no longer defend.
 - You won't know which 10 items are unscored, so treat every item as if it counts.
 
 ## 4-week study plan (≈1–1.5 h/day)
@@ -90,6 +92,8 @@ D3 + D1 + D4 + D5 make up **72%** of the exam, so spend your time there first.
 | **2** | D4 Evaluation · D5 Governance | Same routine. Labs: *Eval harness*, *Prompt-injection red team*. Half mock exam at the weekend. |
 | **3** | D2 Models & Context · D7 Dev Productivity · D6 Lifecycle | Same routine. Labs: *Prompt caching*, *Claude Code guardrails*, *Plugin packaging*. Full mock exam at the weekend. |
 | **4** | Consolidation | *Mixed* practice (interleaved) on missed items only. Two full mock exams under exam conditions. Reread lessons for any domain below 75%. Book the exam when you score **800+ twice in a row**. |
+
+> **Mock scores overstate readiness once you've practised the same questions.** The mock exam prefers questions you haven't answered yet, but by week 4 you will have seen most of the bank. Treat a mock score on familiar items as an upper bound, and weight your first-attempt accuracy in practice more heavily.
 
 ### Why this method works
 

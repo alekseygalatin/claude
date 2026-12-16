@@ -78,13 +78,38 @@ describe.each(DOMAINS.map((d) => [d.id, d] as const))('content %s', (id, domain)
     expect(multi / qs.length).toBeGreaterThanOrEqual(0.15)
   })
 
-  it(`${id} correct answer is not usually the longest option`, () => {
-    if (singles.length === 0) return
-    const longest = singles.filter((q) => {
-      const c = q.options.find((o) => o.correct)!
-      return q.options.every((o) => o === c || o.text.length < c.text.length)
-    }).length
-    expect(longest / singles.length).toBeLessThanOrEqual(0.5)
+  it(`${id} option length does not give away the answer`, () => {
+    const problems: string[] = []
+    const byLen = (q: (typeof qs)[number]) => [...q.options].sort((a, b) => b.text.length - a.text.length)
+    // Per item: every correct option is within 0.8–1.2x the mean distractor length.
+    for (const q of qs) {
+      const ds = q.options.filter((o) => !o.correct)
+      const mean = ds.reduce((a, o) => a + o.text.length, 0) / ds.length
+      for (const c of q.options.filter((o) => o.correct)) {
+        const r = c.text.length / mean
+        if (r < 0.8 || r > 1.2) problems.push(`${q.id}: correct ${c.id} length ratio ${r.toFixed(2)} (want 0.8–1.2)`)
+      }
+    }
+    // Per domain: the rank of the key by length is not predictable.
+    if (singles.length) {
+      const rank = singles.map((q) => byLen(q).findIndex((o) => o.correct))
+      const share = (f: (r: number) => boolean) => rank.filter(f).length / rank.length
+      if (share((r) => r === 0) > 0.35) problems.push(`singles: key is longest in ${(share((r) => r === 0) * 100).toFixed(0)}% (max 35%)`)
+      if (share((r) => r <= 1) > 0.65) problems.push(`singles: key is top-2 longest in ${(share((r) => r <= 1) * 100).toFixed(0)}% (max 65%)`)
+      if (share((r) => r === 3) > 0.35) problems.push(`singles: key is shortest in ${(share((r) => r === 3) * 100).toFixed(0)}% (max 35%)`)
+      const pos = singles.map((q) => q.options.findIndex((o) => o.correct))
+      for (let i = 0; i < 4; i++)
+        if (pos.filter((p) => p === i).length / pos.length > 0.4) problems.push(`singles: ${'ABCD'[i]} is the key in >40% of items`)
+    }
+    const multis = qs.filter((q) => q.type === 'multi')
+    if (multis.length) {
+      const topK = multis.filter((q) => byLen(q).slice(0, q.selectCount).every((o) => o.correct)).length
+      if (topK / multis.length > 0.3) problems.push(`multi: keys are the ${'k'} longest in ${topK}/${multis.length} (max 30%)`)
+      const keys = multis.map((q) => q.options.filter((o) => o.correct).map((o) => o.id).join(''))
+      const most = Math.max(...Object.values(keys.reduce<Record<string, number>>((m, k) => ((m[k] = (m[k] ?? 0) + 1), m), {})))
+      if (most / multis.length > 0.4) problems.push(`multi: one key pattern is used in >40% of items`)
+    }
+    expect(problems).toEqual([])
   })
 
   it(`${id} flashcards are well-formed`, () => {

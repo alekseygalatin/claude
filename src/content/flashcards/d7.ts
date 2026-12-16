@@ -21,7 +21,7 @@ export const flashcards: Flashcard[] = [
     domain: 'd7',
     skill: 'd7.1',
     front: 'Repo-scoped vs org-wide distribution: where do extraKnownMarketplaces and enabledPlugins go?',
-    back: 'For one repository: the committed .claude/settings.json (marketplace registers after folder trust). For the whole fleet with enforcement: managed settings, where users cannot override them.',
+    back: 'For one repository: the committed .claude/settings.json; the marketplace registers after folder trust, but each contributor still runs claude plugin install name@marketplace --scope project. For the whole fleet: managed settings, which force-install and cannot be overridden.',
   },
   {
     id: 'd7-f004',
@@ -72,7 +72,7 @@ export const flashcards: Flashcard[] = [
     domain: 'd7',
     skill: 'd7.2',
     front: 'How does a PreToolUse hook block a tool call?',
-    back: 'Exit code 2 (stderr is fed back to Claude), or exit 0 with JSON hookSpecificOutput.permissionDecision "deny". A hook "allow" does not override matching deny or ask rules.',
+    back: 'Exit code 2 (stderr is fed back to Claude), or exit 0 with JSON permissionDecision "deny". JSON "ask" hands the call to the user with a reason; other non-zero exits are non-blocking. A hook "allow" does not override deny or ask rules.',
   },
   {
     id: 'd7-f011',
@@ -93,7 +93,7 @@ export const flashcards: Flashcard[] = [
     domain: 'd7',
     skill: 'd7.2',
     front: 'Headless CI essentials for claude -p?',
-    back: '--output-format json (result, session_id, total_cost_usd) or --json-schema for structured_output; narrow --allowedTools or --permission-mode; --bare to skip auto-discovered hooks, MCP servers and CLAUDE.md.',
+    back: '--output-format json (result, session_id, total_cost_usd) or --json-schema; a narrow --allowedTools list or --permission-mode. --bare runs no hooks at all (even ones passed with --settings) and connects only --mcp-config servers.',
   },
 
   // d7.3 Accountability for AI-Generated Code
@@ -108,8 +108,8 @@ export const flashcards: Flashcard[] = [
     id: 'd7-f015',
     domain: 'd7',
     skill: 'd7.3',
-    front: 'Can an AI review satisfy a required PR approval?',
-    back: 'No. AI review is advisory; never let automation approve its own (or another AI’s) PR. Require a human code owner approval enforced by server-side branch protection.',
+    front: 'Should an AI approval alone satisfy the required review on high-risk or regulated changes?',
+    back: 'No. Technically it can count (GitHub and Claude Approvals support it), so tier by risk: claude: approves only on low-risk paths, claude: comments plus a human code owner on high-risk ones, enforced by branch protection.',
   },
   {
     id: 'd7-f016',
@@ -131,5 +131,40 @@ export const flashcards: Flashcard[] = [
     skill: 'd7.3',
     front: 'Reviewers rubber-stamp huge AI diffs. What fixes it without killing velocity?',
     back: 'Cap PR size, require tests/lint/secret scanning to pass before human review, and focus human attention on high-risk paths. Adding more blanket approvals just increases fatigue.',
+  },
+  {
+    id: 'd7-f019',
+    domain: 'd7',
+    skill: 'd7.1',
+    front: 'Skill, subagent, slash command or hook: which one for which job?',
+    back: 'Skill: a procedure loaded on demand. Subagent: context-heavy side work in its own window, returning a summary. Slash command: a user-triggered prompt in the main context. Hook: a step that must run every time.',
+  },
+  {
+    id: 'd7-f020',
+    domain: 'd7',
+    skill: 'd7.2',
+    front: 'Do @imports in CLAUDE.md reduce context use?',
+    back: 'No. Imported files are expanded at launch. To load rules only where relevant, use subdirectory CLAUDE.md files or .claude/rules files with paths frontmatter.',
+  },
+  {
+    id: 'd7-f021',
+    domain: 'd7',
+    skill: 'd7.2',
+    front: 'Agent SDK: where do conditional, user-facing approvals go?',
+    back: 'In a canUseTool callback (or a hook): your code inspects the tool input, can ask the end user in your own UI, and returns allow or deny.',
+  },
+  {
+    id: 'd7-f022',
+    domain: 'd7',
+    skill: 'd7.2',
+    front: 'Fewer prompts without bypassPermissions?',
+    back: 'Auto mode: a classifier reviews actions instead of prompting. Where every action needs a human, lock it off with managed permissions.disableAutoMode set to "disable".',
+  },
+  {
+    id: 'd7-f023',
+    domain: 'd7',
+    skill: 'd7.3',
+    front: 'What gives auditors evidence of what Claude Code did on developer machines?',
+    back: 'OpenTelemetry export (metrics and events such as tool results, permission decisions and cost) configured in managed settings and sent to the SIEM, so developers cannot switch it off.',
   },
 ]
