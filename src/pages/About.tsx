@@ -1,33 +1,26 @@
 import { useRef, useState } from 'react'
-import { EXAM, OFFICIAL_RESOURCES } from '../content/blueprint'
-import { FLASHCARDS, LABS, QUESTIONS } from '../content/index'
 import { emptyState, exportState, importState } from '../lib/storage'
-import { getState, replaceState } from '../lib/store'
-
-const SOURCES = [
-  { title: 'Preporato: CCAR-P exam changes on 7 Dec 2026', url: 'https://preporato.com/blog/ccar-p-exam-changes-december-2026' },
-  { title: 'AI Cert Guides: CCAR-P exam guide', url: 'https://aicertguides.com/blog/claude-certified-architect-professional-exam-guide' },
-  { title: 'dev.to: What changes in the CCAR-P exam on 7 December 2026', url: 'https://dev.to/airunbookprep/what-changes-in-the-claude-certified-architect-professional-exam-on-7-december-2026-56kk' },
-  { title: 'Timo Labs: Claude certification exam changes', url: 'https://www.timolabs.dev/claude-certification-exam-changes' },
-  { title: 'Whizlabs: CCAR-P exam guide', url: 'https://www.whizlabs.com/blog/ccar-p-exam-guide/' },
-  { title: 'Educative: what the CCAR-P exam tests', url: 'https://www.educative.io/courses/claude-certified-architect-professional-exam/what-this-exam-tests' },
-]
+import { useExam } from '../lib/examContext'
+import { useStore } from '../lib/store'
 
 export function About() {
+  const exam = useExam()
+  const { meta: EXAM } = exam
+  const { getState, replaceState } = useStore()
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState<string>()
 
   const download = () => {
-    const blob = new Blob([exportState(getState())], { type: 'application/json' })
+    const blob = new Blob([exportState(getState(), exam.key)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `ccarp-progress-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `${EXAM.code.toLowerCase()}-progress-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
   const upload = async (file: File) => {
-    const next = importState(await file.text())
-    if (!next) return setMsg('That file is not a valid progress export.')
+    const next = importState(await file.text(), exam.key)
+    if (!next) return setMsg(`That file is not a valid ${EXAM.code} progress export.`)
     replaceState(next)
     setMsg('Progress imported.')
   }
@@ -41,17 +34,17 @@ export function About() {
           {EXAM.guideVersion}. It is not affiliated with or endorsed by Anthropic.
         </p>
         <p className="text-sm text-muted">
-          Every question, lesson, flashcard and lab is original practice material written to the published blueprint. None of it is real exam content. The exam format (scenario-based multiple choice only, 70 items, 120 minutes, 720 to pass), fee and retake rules are confirmed on the official certification FAQ and policies pages. The blueprint here (domains, weights and the 39 skills) comes from public third-party summaries of the official guide, which matched each other. Always check details against the official exam guide on the Partner Academy.
+          Every question, lesson, flashcard and lab is original practice material written to the published blueprint. None of it is real exam content. {exam.provenance}
         </p>
         <p className="text-sm text-muted">
-          Bank: {QUESTIONS.length} questions · {FLASHCARDS.length} flashcards · {LABS.length} labs.
+          Bank: {exam.questions.length} questions · {exam.flashcards.length} flashcards · {exam.labs.length} labs.
         </p>
       </section>
 
       <section className="card space-y-3">
         <h2 className="text-lg font-semibold">Your data</h2>
         <p className="text-sm text-muted">
-          Progress is stored only in this browser (localStorage). Nothing is sent anywhere. Export it to back it up or move it to another device.
+          Progress is stored only in this browser (localStorage), separately for each exam. Nothing is sent anywhere. Export and import below apply to your {EXAM.code} progress only.
         </p>
         <div className="flex flex-wrap gap-2">
           <button className="btn" onClick={download}>Export progress</button>
@@ -60,7 +53,7 @@ export function About() {
           <button
             className="btn text-bad"
             onClick={() => {
-              if (window.confirm('Erase all progress in this browser? Export first if you want a backup.')) {
+              if (window.confirm(`Erase all ${EXAM.code} progress in this browser? Export first if you want a backup.`)) {
                 replaceState(emptyState())
                 setMsg('Progress reset.')
               }
@@ -75,20 +68,22 @@ export function About() {
       <section className="card space-y-2">
         <h2 className="text-lg font-semibold">Official resources</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
-          {OFFICIAL_RESOURCES.map((r) => (
+          {exam.officialResources.map((r) => (
             <li key={r.url}><a className="text-accent underline" href={r.url} target="_blank" rel="noreferrer">{r.title}</a></li>
           ))}
         </ul>
       </section>
 
-      <section className="card space-y-2">
-        <h2 className="text-lg font-semibold">Blueprint sources</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          {SOURCES.map((r) => (
-            <li key={r.url}><a className="text-accent underline" href={r.url} target="_blank" rel="noreferrer">{r.title}</a></li>
-          ))}
-        </ul>
-      </section>
+      {exam.sources.length > 0 && (
+        <section className="card space-y-2">
+          <h2 className="text-lg font-semibold">Blueprint sources</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {exam.sources.map((r) => (
+              <li key={r.url}><a className="text-accent underline" href={r.url} target="_blank" rel="noreferrer">{r.title}</a></li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

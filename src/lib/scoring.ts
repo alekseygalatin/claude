@@ -1,5 +1,4 @@
-import { EXAM } from '../content/blueprint'
-import type { DomainId, OptionId, Question } from '../content/types'
+import type { DomainId, ExamMeta, OptionId, Question } from '../content/types'
 
 /** All-or-nothing grading, as on the real exam: the selected set must equal the correct set. */
 export function isCorrect(q: Question, selected: readonly OptionId[]): boolean {
@@ -16,10 +15,13 @@ export function isCorrect(q: Question, selected: readonly OptionId[]): boolean {
 export const ESTIMATED_CUT = 0.72
 
 /** Piecewise-linear estimate of the 100–1000 scaled score: 0% → 100, cut → 720, 100% → 1000. */
-export function scaledScore(correct: number, total: number): number {
-  if (total <= 0) return EXAM.scaleMin
+export type Scale = Pick<ExamMeta, 'scaleMin' | 'scaleMax' | 'passScaled'>
+const DEFAULT_SCALE: Scale = { scaleMin: 100, scaleMax: 1000, passScaled: 720 }
+
+export function scaledScore(correct: number, total: number, scale: Scale = DEFAULT_SCALE): number {
+  const { scaleMin, scaleMax, passScaled } = scale
+  if (total <= 0) return scaleMin
   const p = Math.min(1, Math.max(0, correct / total))
-  const { scaleMin, scaleMax, passScaled } = EXAM
   const s =
     p <= ESTIMATED_CUT
       ? scaleMin + (p / ESTIMATED_CUT) * (passScaled - scaleMin)

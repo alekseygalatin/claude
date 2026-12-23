@@ -1,7 +1,8 @@
-import type { DomainId, OptionId, SkillId } from '../content/types'
+import type { DomainId, ExamKey, OptionId, ScenarioId, SkillId } from '../content/types'
 import type { ExamState } from './exam'
 import type { SrsCard } from './srs'
 
+/** CCAR-P's key (unchanged since the site was CCAR-P only). Each exam's key lives in its ExamConfig. */
 export const STORAGE_KEY = 'ccarp-study:v1'
 export const STATE_VERSION = 1
 
@@ -23,6 +24,8 @@ export interface ExamRecord {
   byDomain: { domain: DomainId; correct: number; total: number }[]
   answers: Record<string, OptionId[]>
   items: { qid: string; order: OptionId[] }[]
+  /** Scenario-mode exams: the scenarios drawn, in order. */
+  scenarios?: ScenarioId[]
 }
 
 export interface AppState {
@@ -65,31 +68,36 @@ export function normalize(raw: unknown): AppState {
   }
 }
 
-export function loadState(): AppState {
+export function loadState(key: string = STORAGE_KEY): AppState {
   try {
-    const text = localStorage.getItem(STORAGE_KEY)
+    const text = localStorage.getItem(key)
     return text ? normalize(JSON.parse(text)) : emptyState()
   } catch {
     return emptyState()
   }
 }
 
-export function saveState(state: AppState): boolean {
+export function saveState(state: AppState, key: string = STORAGE_KEY): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    localStorage.setItem(key, JSON.stringify(state))
     return true
   } catch {
     return false
   }
 }
 
-export const exportState = (state: AppState): string => JSON.stringify(state, null, 2)
+/** Exports are tagged with their exam so they can't be imported into the other exam by mistake. */
+export const exportState = (state: AppState, exam: ExamKey = 'p'): string => JSON.stringify({ exam, ...state }, null, 2)
 
-/** Returns null when the text is not a valid export. */
-export function importState(text: string): AppState | null {
+/**
+ * Returns null when the text is not a valid export for `exam`. Exports from before the site had two
+ * exams carry no `exam` tag; they are CCAR-P progress.
+ */
+export function importState(text: string, exam: ExamKey = 'p'): AppState | null {
   try {
     const parsed: unknown = JSON.parse(text)
     if (!isObj(parsed) || parsed.version !== STATE_VERSION) return null
+    if ((parsed.exam ?? 'p') !== exam) return null
     return normalize(parsed)
   } catch {
     return null

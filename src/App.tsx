@@ -1,7 +1,10 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { isExamKey } from './content/exams'
+import { ExamProvider } from './lib/examContext'
 import { About } from './pages/About'
 import { Dashboard } from './pages/Dashboard'
+import { ExamPicker } from './pages/ExamPicker'
 import { ExamResults } from './pages/ExamResults'
 import { Lab, Labs } from './pages/Labs'
 import { Lesson } from './pages/Lesson'
@@ -11,10 +14,28 @@ import { Review } from './pages/Review'
 import { Strategy } from './pages/Strategy'
 import { Study } from './pages/Study'
 
+/**
+ * Provides the exam named by the first path segment. Anything else is a link from before the site
+ * had two exams (e.g. #/study/d3.1), so it is redirected into CCAR-P.
+ */
+function ExamRoute() {
+  const { exam } = useParams()
+  const loc = useLocation()
+  if (!isExamKey(exam)) return <Navigate replace to={`/p${loc.pathname}${loc.search}${loc.hash}`} />
+  return (
+    <ExamProvider key={exam} exam={exam}>
+      <Layout />
+    </ExamProvider>
+  )
+}
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>
+        <Route index element={<ExamPicker />} />
+      </Route>
+      <Route path=":exam" element={<ExamRoute />}>
         <Route index element={<Dashboard />} />
         <Route path="study" element={<Study />} />
         <Route path="study/:skillId" element={<Lesson />} />

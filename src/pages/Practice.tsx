@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { QuestionCard, toggleSelection } from '../components/QuestionCard'
-import { ALL_SKILLS, DOMAINS, domainById, skillById } from '../content/blueprint'
-import { QUESTIONS, questionById } from '../content/index'
-import type { DomainId, OptionId, Question, SkillId } from '../content/types'
+import { domainById, questionById, scenarioById, skillById } from '../content/index'
+import type { Domain, DomainId, OptionId, Question, SkillId } from '../content/types'
 import { buildExam, type ExamItem } from '../lib/exam'
+import { useExam, usePath } from '../lib/examContext'
 import { recordAnswer } from '../lib/progress'
 import { mulberry32, newSeed, shuffle } from '../lib/random'
 import { isCorrect } from '../lib/scoring'
-import { getState, setState } from '../lib/store'
+import { useStore } from '../lib/store'
 import type { AppState } from '../lib/storage'
 
 type Filter = 'all' | 'new' | 'missed'
@@ -21,12 +21,14 @@ export function pickPractice(
   filter: Filter,
   count: number,
   seed: number,
+  domains: readonly Pick<Domain, 'id' | 'weight'>[],
 ): ExamItem[] {
-  let qs = pool.filter((q) => scope === 'mixed' || q.domain === scope || q.skill === scope)
+  // Scope is 'mixed', a domain id (d3, f1), a skill id (d3.1, f1.2) or a CCAR-F scenario id (s1–s6).
+  let qs = pool.filter((q) => scope === 'mixed' || q.domain === scope || q.skill === scope || q.scenario === scope)
   if (filter === 'new') qs = qs.filter((q) => !attempts[q.id])
   if (filter === 'missed') qs = qs.filter((q) => attempts[q.id] && !attempts[q.id].lastCorrect)
   const n = count === 0 ? qs.length : Math.min(count, qs.length)
-  if (scope === 'mixed' && n > 0) return buildExam(qs, seed, n).items
+  if (scope === 'mixed' && n > 0) return buildExam(qs, seed, { domains, total: n, minutes: 0 }).items
   const rand = mulberry32(seed)
   return shuffle(qs, rand)
     .slice(0, n)
@@ -40,8 +42,12 @@ interface Result {
 }
 
 export function Practice() {
+  const exam = useExam()
+  const { domains: DOMAINS, skills: ALL_SKILLS, questions: QUESTIONS, scenarios: SCENARIOS } = exam
+  const path = usePath()
+  const { getState, setState } = useStore()
   const [params, setParams] = useSearchParams()
-  const initialScope = params.get('skill') ?? params.get('domain') ?? 'mixed'
+  const initialScope = params.get('skill') ?? params.get('domain') ?? params.get('scenario') ?? 'mixed'
   const [scope, setScope] = useState<string>(initialScope)
   const [filter, setFilter] = useState<Filter>('all')
   const [count, setCount] = useState<number>(params.get('skill') ? 0 : 10)
@@ -53,19 +59,19 @@ export function Practice() {
 
   const start = useCallback(
     (sc = scope) => {
-      const picked = pickPractice(QUESTIONS, getState().attempts, sc, filter, count, newSeed())
+      const picked = pickPractice(QUESTIONS, getState().attempts, sc, filter, count, newSeed(), DOMAINS)
       setItems(picked)
       setIndex(0)
       setSelected([])
       setRevealed(false)
       setResults([])
     },
-    [scope, filter, count],
+    [scope, filter, count, QUESTIONS, DOMAINS, getState],
   )
 
   // Deep links (?skill= / ?domain=) start a drill immediately.
   useEffect(() => {
-    if (params.get('skill') || params.get('domain')) {
+    if (params.get('skill') || params.get('domain') || params.get('scenario')) {
       setScope(initialScope)
       start(initialScope)
     }
@@ -83,7 +89,7 @@ export function Practice() {
       setResults((r) => [...r, { qid: q.id, correct: isCorrect(q, selected), sure }])
       setState((s) => recordAnswer(s, q, selected, sure))
     },
-    [q, ready, revealed, selected],
+    [q, ready, revealed, selected, setState],
   )
 
   const next = useCallback(() => {
@@ -107,6 +113,8 @@ export function Practice() {
   const scopeLabel = useMemo(() => {
     if (scope === 'mixed') return 'Mixed (blueprint-weighted)'
     if (scope.includes('.')) return skillById(scope as SkillId)?.name ?? scope
+    const sc = scenarioById(scope)
+    if (sc) return `Scenario ${sc.num}: ${sc.title}`
     return domainById(scope as DomainId).name
   }, [scope])
 
@@ -124,6 +132,15 @@ export function Practice() {
             Scope
             <select className="field mt-1 w-full" value={scope} onChange={(e) => setScope(e.target.value)}>
               <option value="mixed">Mixed: all domains, weighted like the exam</option>
+              {SCENARIOS.length > 0 && (
+                <optgroup label="By exam scenario">
+                  {SCENARIOS.map((sc) => (
+                    <option key={sc.id} value={sc.id}>
+                      Scenario {sc.num}: {sc.title} ({QUESTIONS.filter((x) => x.scenario === sc.id).length})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
               {DOMAINS.map((d) => (
                 <optgroup key={d.id} label={`D${d.num}. ${d.name} (${d.weight}%)`}>
                   <option value={d.id}>All of D{d.num}</option>
@@ -196,7 +213,7 @@ export function Practice() {
           <div className="mt-4 flex flex-wrap gap-2">
             <button className="btn-primary" onClick={() => start()}>Another round</button>
             <button className="btn" onClick={() => setItems(null)}>Change selection</button>
-            <Link className="btn" to="/review">Go to review</Link>
+            <Link className="btn" to={path('/review')}>Go to review</Link>
           </div>
         </div>
         {results.some((r) => !r.correct) && (
@@ -207,7 +224,7 @@ export function Practice() {
                 const mq = questionById.get(r.qid)!
                 return (
                   <li key={r.qid}>
-                    <Link className="text-accent underline" to={`/study/${mq.skill}`}>{skillById(mq.skill)?.name}</Link>
+                    <Link className="text-accent underline" to={path(`/study/${mq.skill}`)}>{skillById(mq.skill)?.name}</Link>
                     <span className="text-muted"> · {mq.takeaway}</span>
                   </li>
                 )

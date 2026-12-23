@@ -1,18 +1,21 @@
 import { Link, useParams } from 'react-router-dom'
 import { FlipCard } from '../components/FlipCard'
 import { Markdown } from '../components/Markdown'
-import { ALL_SKILLS, domainById } from '../content/blueprint'
-import { FLASHCARDS, LESSONS, QUESTIONS } from '../content/index'
+import { domainById } from '../content/index'
 import type { SkillId } from '../content/types'
+import { useExam, usePath } from '../lib/examContext'
 import { newCard } from '../lib/srs'
-import { setState, useAppState } from '../lib/store'
+import { useAppState, useStore } from '../lib/store'
 
 export function Lesson() {
   const { skillId } = useParams()
+  const { skills: ALL_SKILLS, flashcards: FLASHCARDS, lessons: LESSONS, questions: QUESTIONS } = useExam()
+  const path = usePath()
+  const { setState } = useStore()
   const idx = ALL_SKILLS.findIndex((s) => s.id === skillId)
   const read = useAppState((s) => (skillId ? s.lessonsRead[skillId as SkillId] : undefined))
   const srs = useAppState((s) => s.srs)
-  if (idx < 0) return <p>Unknown skill. <Link className="text-accent underline" to="/study">Back to study guide</Link></p>
+  if (idx < 0) return <p>Unknown skill. <Link className="text-accent underline" to={path('/study')}>Back to study guide</Link></p>
 
   const skill = ALL_SKILLS[idx]
   const domain = domainById(skill.domain)
@@ -35,14 +38,14 @@ export function Lesson() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="min-w-0 space-y-4">
         <nav className="text-sm text-muted">
-          <Link to="/study" className="hover:text-accent">Study</Link> / <Link to={`/study#${domain.id}`} className="hover:text-accent">D{domain.num} {domain.short}</Link> / {skill.id.toUpperCase()}
+          <Link to={path('/study')} className="hover:text-accent">Study</Link> / <Link to={path(`/study#${domain.id}`)} className="hover:text-accent">D{domain.num} {domain.short}</Link> / {skill.id.toUpperCase()}
         </nav>
         <div className="card">
           {text ? <Markdown text={text} /> : <p className="text-muted">The lesson for this skill hasn't been written yet. {skill.summary}</p>}
         </div>
         <div className="flex flex-wrap justify-between gap-2">
-          {prev ? <Link className="btn" to={`/study/${prev.id}`}>← {prev.name}</Link> : <span />}
-          {next && <Link className="btn" to={`/study/${next.id}`}>{next.name} →</Link>}
+          {prev ? <Link className="btn" to={path(`/study/${prev.id}`)}>← {prev.name}</Link> : <span />}
+          {next && <Link className="btn" to={path(`/study/${next.id}`)}>{next.name} →</Link>}
         </div>
       </div>
       <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
@@ -50,7 +53,7 @@ export function Lesson() {
           <button className={read ? 'btn w-full' : 'btn-primary w-full'} onClick={markRead}>
             {read ? '✓ Marked as read' : 'Mark lesson as read'}
           </button>
-          <Link className="btn w-full" to={`/practice?skill=${skill.id}`}>Drill this skill ({qCount})</Link>
+          <Link className="btn w-full" to={path(`/practice?skill=${skill.id}`)}>Drill this skill ({qCount})</Link>
           <p className="text-xs text-muted">{domain.weight}% domain · {skill.summary}</p>
         </div>
         {cards.length > 0 && (

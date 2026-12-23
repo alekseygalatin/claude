@@ -1,5 +1,4 @@
-import { DOMAINS } from '../content/blueprint'
-import type { DomainId, OptionId, Question, SkillId } from '../content/types'
+import type { Domain, DomainId, OptionId, Question, SkillId } from '../content/types'
 import { isCorrect } from './scoring'
 import { newCard, review } from './srs'
 import type { AppState } from './storage'
@@ -36,9 +35,9 @@ export const domainMastery = (domain: DomainId, pool: readonly Question[], attem
  * Weighted readiness estimate: blueprint-weighted accuracy, discounted when coverage is low so a
  * handful of lucky answers doesn't read as "ready".
  */
-export function readiness(pool: readonly Question[], attempts: AppState['attempts']): number {
+export function readiness(pool: readonly Question[], attempts: AppState['attempts'], domains: readonly Pick<Domain, 'id' | 'weight'>[]): number {
   let score = 0
-  for (const dm of DOMAINS) {
+  for (const dm of domains) {
     const m = domainMastery(dm.id, pool, attempts)
     const confidence = Math.min(1, m.coverage / 0.5)
     score += (dm.weight / 100) * m.accuracy * confidence

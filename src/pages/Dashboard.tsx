@@ -1,14 +1,17 @@
 import { Link } from 'react-router-dom'
 import { Bar, toneFor } from '../components/Bar'
-import { ALL_SKILLS, DOMAINS, EXAM } from '../content/blueprint'
-import { FLASHCARDS, QUESTIONS } from '../content/index'
+import { useExam, usePath } from '../lib/examContext'
 import { domainMastery, readiness, skillMastery } from '../lib/progress'
 import { dueKeys } from '../lib/srs'
-import { setState, useAppState } from '../lib/store'
+import { useAppState, useStore } from '../lib/store'
 
 const DAY = 86_400_000
 
 export function Dashboard() {
+  const exam = useExam()
+  const { meta: EXAM, domains: DOMAINS, skills: ALL_SKILLS, questions: QUESTIONS, flashcards: FLASHCARDS } = exam
+  const path = usePath()
+  const { setState } = useStore()
   const attempts = useAppState((s) => s.attempts)
   const srs = useAppState((s) => s.srs)
   const exams = useAppState((s) => s.exams)
@@ -16,9 +19,9 @@ export function Dashboard() {
   const examDate = useAppState((s) => s.settings.examDate)
   const current = useAppState((s) => s.currentExam)
 
-  const ready = readiness(QUESTIONS, attempts)
+  const ready = readiness(QUESTIONS, attempts, DOMAINS)
   const due = dueKeys(srs).length
-  const answered = Object.keys(attempts).length
+  const answered = QUESTIONS.filter((q) => attempts[q.id]).length
   const daysLeft = examDate ? Math.ceil((new Date(`${examDate}T09:00:00`).getTime() - Date.now()) / DAY) : undefined
 
   const weakest = ALL_SKILLS.map((s) => ({ s, m: skillMastery(s.id, QUESTIONS, attempts) }))
@@ -36,7 +39,8 @@ export function Dashboard() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{EXAM.name}</h1>
           <p className="mt-1 text-muted">
-            {EXAM.code} · Exam guide {EXAM.guideVersion} · {EXAM.totalItems} items ({EXAM.scoredItems} scored) · {EXAM.minutes} min · pass {EXAM.passScaled}/{EXAM.scaleMax}
+            {EXAM.code} · Exam guide {EXAM.guideVersion} · {EXAM.totalItems} items{EXAM.unscoredItems ? ` (${EXAM.scoredItems} scored)` : ''} · {EXAM.minutes} min · pass {EXAM.passScaled}/{EXAM.scaleMax}
+            {exam.mockMode === 'scenario' && ` · 4 of ${exam.scenarios.length} scenarios`}
           </p>
         </div>
         <label className="flex items-center gap-2 text-sm text-muted">
@@ -53,14 +57,14 @@ export function Dashboard() {
       {current && !current.submittedAt && (
         <div className="card flex flex-wrap items-center justify-between gap-3 border-warn bg-warn-soft">
           <span>You have a mock exam in progress.</span>
-          <Link className="btn-primary" to="/exam">Resume exam</Link>
+          <Link className="btn-primary" to={path('/exam')}>Resume exam</Link>
         </div>
       )}
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Readiness estimate" value={`${Math.round(ready * 100)}%`} hint="Blueprint-weighted accuracy, discounted for low coverage. Aim for 80%+." />
         <Stat label="Questions answered" value={`${answered} / ${QUESTIONS.length}`} hint="Unique practice items attempted at least once." />
-        <Stat label="Reviews due" value={String(due)} hint={`${FLASHCARDS.length} flashcards available.`} action={due > 0 ? { to: '/review', label: 'Review now' } : undefined} />
+        <Stat label="Reviews due" value={String(due)} hint={`${FLASHCARDS.length} flashcards available.`} action={due > 0 ? { to: path('/review'), label: 'Review now' } : undefined} />
         <Stat
           label={daysLeft !== undefined ? 'Days to exam' : 'Mock exams taken'}
           value={daysLeft !== undefined ? String(Math.max(0, daysLeft)) : String(exams.length)}
@@ -80,7 +84,7 @@ export function Dashboard() {
             return (
               <div key={d.id} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
                 <div>
-                  <Link to={`/study#${d.id}`} className="font-medium hover:text-accent">
+                  <Link to={path(`/study#${d.id}`)} className="font-medium hover:text-accent">
                     D{d.num}. {d.name}
                   </Link>
                   <div className="text-xs text-muted">
@@ -95,7 +99,7 @@ export function Dashboard() {
                   <div className="mb-1 text-xs text-muted">Coverage {m.answered}/{m.total}</div>
                   <Bar value={m.coverage} label={`D${d.num} coverage`} />
                 </div>
-                <Link className="btn justify-self-start px-3 py-1 text-xs sm:justify-self-end" to={`/practice?domain=${d.id}`}>
+                <Link className="btn justify-self-start px-3 py-1 text-xs sm:justify-self-end" to={path(`/practice?domain=${d.id}`)}>
                   Drill
                 </Link>
               </div>
@@ -111,14 +115,14 @@ export function Dashboard() {
             {weakest.map(({ s, m }) => (
               <li key={s.id} className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <Link to={`/study/${s.id}`} className="block truncate font-medium hover:text-accent">
+                  <Link to={path(`/study/${s.id}`)} className="block truncate font-medium hover:text-accent">
                     {s.name}
                   </Link>
                   <span className="text-xs text-muted">
                     {s.id.toUpperCase()} · {m.answered ? `${Math.round(m.accuracy * 100)}% on ${m.answered}/${m.total}` : `not started · ${m.total} questions`}
                   </span>
                 </div>
-                <Link className="btn shrink-0 px-3 py-1 text-xs" to={`/practice?skill=${s.id}`}>
+                <Link className="btn shrink-0 px-3 py-1 text-xs" to={path(`/practice?skill=${s.id}`)}>
                   Drill
                 </Link>
               </li>
@@ -131,13 +135,13 @@ export function Dashboard() {
           {exams.length === 0 ? (
             <p className="text-sm text-muted">
               No mock exams yet. Take one early as a diagnostic, then again each week.{' '}
-              <Link to="/exam" className="text-accent underline">Start a mock exam</Link>
+              <Link to={path('/exam')} className="text-accent underline">Start a mock exam</Link>
             </p>
           ) : (
             <ul className="space-y-2">
               {[...exams].reverse().slice(0, 6).map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-3 text-sm">
-                  <Link to={`/exam/results/${e.id}`} className="hover:text-accent">
+                  <Link to={path(`/exam/results/${e.id}`)} className="hover:text-accent">
                     {new Date(e.finishedAt).toLocaleDateString()} · {e.correct}/{e.total}
                   </Link>
                   <span className={`font-semibold ${e.scaled >= EXAM.passScaled ? 'text-ok' : 'text-bad'}`}>{e.scaled}</span>
@@ -153,9 +157,9 @@ export function Dashboard() {
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
           <li>Take a short mock exam as a diagnostic, before studying, to see where you stand.</li>
           <li>For each skill: read the lesson, then <em>drill</em> it. Mark answers “not sure” honestly; those come back for review.</li>
-          <li>Do the daily <Link className="text-accent underline" to="/review">Review</Link> queue (spaced repetition) before new material.</li>
+          <li>Do the daily <Link className="text-accent underline" to={path('/review')}>Review</Link> queue (spaced repetition) before new material.</li>
           <li>Use <em>Mixed</em> practice to interleave domains; do the hands-on labs for the domains you have never touched in production.</li>
-          <li>Read the <Link className="text-accent underline" to="/strategy">exam strategy</Link>, then take full mock exams until you score 800+ consistently.</li>
+          <li>Read the <Link className="text-accent underline" to={path('/strategy')}>exam strategy</Link>, then take full mock exams until you score 800+ consistently.</li>
         </ol>
       </section>
     </div>

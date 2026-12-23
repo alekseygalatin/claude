@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { QuestionCard } from '../components/QuestionCard'
-import { DOMAINS, skillById } from '../content/blueprint'
-import { FLASHCARDS, flashcardById, questionById } from '../content/index'
+import { flashcardById, questionById, skillById } from '../content/index'
 import type { DomainId, OptionId } from '../content/types'
+import { useExam, usePath } from '../lib/examContext'
 import { recordAnswer } from '../lib/progress'
 import { mulberry32, newSeed, shuffle } from '../lib/random'
 import { isCorrect } from '../lib/scoring'
 import { dueKeys, MAX_BOX, newCard, review } from '../lib/srs'
-import { getState, setState, useAppState } from '../lib/store'
+import { useAppState, useStore } from '../lib/store'
 
 export function Review() {
+  const { domains: DOMAINS, flashcards: FLASHCARDS } = useExam()
+  const path = usePath()
+  const { getState, setState } = useStore()
   const srs = useAppState((s) => s.srs)
   const [queue, setQueue] = useState<string[] | null>(null)
   const [pos, setPos] = useState(0)
@@ -34,7 +37,7 @@ export function Review() {
           <p className="text-muted">You reviewed {queue.length} item(s). Come back tomorrow for the next batch.</p>
           <div className="flex justify-center gap-2">
             <button className="btn" onClick={() => setQueue(null)}>Back</button>
-            <Link className="btn-primary" to="/practice">Practice new questions</Link>
+            <Link className="btn-primary" to={path('/practice')}>Practice new questions</Link>
           </div>
         </div>
       )
@@ -98,6 +101,7 @@ export function Review() {
 }
 
 function QuestionReview({ qid, onDone }: { qid: string; onDone: () => void }) {
+  const { setState } = useStore()
   const q = questionById.get(qid)
   const order = useMemo(() => (q ? shuffle(q.options.map((o) => o.id), mulberry32(newSeed())) : []), [q])
   const [sel, setSel] = useState<OptionId[]>([])
@@ -111,7 +115,7 @@ function QuestionReview({ qid, onDone }: { qid: string; onDone: () => void }) {
       return { ...s, srs: rest }
     })
     onDone()
-  }, [q, qid, onDone])
+  }, [q, qid, onDone, setState])
   if (!q) return null
   const check = (sure: boolean) => {
     setRevealed(true)
@@ -135,6 +139,7 @@ function QuestionReview({ qid, onDone }: { qid: string; onDone: () => void }) {
 }
 
 function CardReview({ fid, onDone }: { fid: string; onDone: () => void }) {
+  const { setState } = useStore()
   const card = flashcardById.get(fid)
   const [shown, setShown] = useState(false)
   useEffect(() => {

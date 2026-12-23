@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { domainById, skillById } from '../content/blueprint'
+import { domainById, lessonPath, scenarioById, skillById } from '../content/index'
 import type { OptionId, Question } from '../content/types'
 import { displayLetter } from '../lib/exam'
 import { isCorrect } from '../lib/scoring'
@@ -22,6 +22,7 @@ export function toggleSelection(q: Question, selected: OptionId[], id: OptionId)
 
 export function QuestionCard({ question: q, order, selected, onChange, revealed = false, hideMeta = false, number }: Props) {
   const skill = skillById(q.skill)
+  const scenario = scenarioById(q.scenario)
   const correct = revealed ? isCorrect(q, selected) : undefined
   const optionsById = Object.fromEntries(q.options.map((o) => [o.id, o]))
 
@@ -33,6 +34,14 @@ export function QuestionCard({ question: q, order, selected, onChange, revealed 
           {skill && <span className="chip">{skill.name}</span>}
           <span className="chip">{q.type === 'multi' ? `Multi-select · choose ${q.selectCount}` : 'Single answer'}</span>
         </div>
+      )}
+      {!hideMeta && scenario && (
+        <details className="rounded-lg border border-line bg-surface-2 px-4 py-2 text-sm">
+          <summary className="cursor-pointer font-medium">
+            Scenario {scenario.num}: {scenario.title}
+          </summary>
+          <p className="mt-2 leading-relaxed text-muted">{scenario.brief}</p>
+        </details>
       )}
       <p className="whitespace-pre-line text-[1.02rem] leading-relaxed">{q.stem}</p>
       {q.type === 'multi' && !revealed && (
@@ -85,7 +94,7 @@ export function QuestionCard({ question: q, order, selected, onChange, revealed 
           </p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {skill && (
-              <Link className="text-accent underline" to={`/study/${skill.id}`}>
+              <Link className="text-accent underline" to={lessonPath(skill.id)}>
                 Study: {skill.name}
               </Link>
             )}

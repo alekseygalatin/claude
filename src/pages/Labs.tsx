@@ -1,8 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
 import { Markdown } from '../components/Markdown'
-import { skillById } from '../content/blueprint'
-import { LAB_TEXT, LABS } from '../content/index'
-import { setState, useAppState } from '../lib/store'
+import { skillById } from '../content/index'
+import { useExam, usePath } from '../lib/examContext'
+import { useAppState, useStore } from '../lib/store'
 
 /** Split a lab into body and checklist items (the final "## Checklist" section). */
 export function splitLab(text: string): { body: string; checklist: string[] } {
@@ -18,6 +18,8 @@ export function splitLab(text: string): { body: string; checklist: string[] } {
 }
 
 export function Labs() {
+  const { labs: LABS, labText: LAB_TEXT } = useExam()
+  const path = usePath()
   const labs = useAppState((s) => s.labs)
   return (
     <div className="space-y-6">
@@ -32,7 +34,7 @@ export function Labs() {
           const total = splitLab(LAB_TEXT[lab.id] ?? '').checklist.length
           const done = (labs[lab.id] ?? []).length
           return (
-            <Link key={lab.id} to={`/labs/${lab.id}`} className="card block transition hover:border-accent">
+            <Link key={lab.id} to={path(`/labs/${lab.id}`)} className="card block transition hover:border-accent">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-semibold">{lab.title}</h2>
                 <span className={`chip shrink-0 ${total && done === total ? 'text-ok' : ''}`}>{total ? `${done}/${total}` : '—'}</span>
@@ -56,10 +58,13 @@ export function Labs() {
 const NONE: number[] = []
 
 export function Lab() {
+  const { labs: LABS, labText: LAB_TEXT } = useExam()
+  const path = usePath()
+  const { setState } = useStore()
   const { labId } = useParams()
   const lab = LABS.find((l) => l.id === labId)
   const checked = useAppState((s) => (labId ? s.labs[labId] : undefined)) ?? NONE
-  if (!lab || !LAB_TEXT[lab.id]) return <p>Lab not found. <Link className="text-accent underline" to="/labs">All labs</Link></p>
+  if (!lab || !LAB_TEXT[lab.id]) return <p>Lab not found. <Link className="text-accent underline" to={path('/labs')}>All labs</Link></p>
   const { body, checklist } = splitLab(LAB_TEXT[lab.id])
   const toggle = (i: number) =>
     setState((s) => {
@@ -70,7 +75,7 @@ export function Lab() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="card min-w-0">
         <nav className="mb-3 text-sm text-muted">
-          <Link to="/labs" className="hover:text-accent">Labs</Link> / {lab.title}
+          <Link to={path('/labs')} className="hover:text-accent">Labs</Link> / {lab.title}
         </nav>
         <Markdown text={body} />
       </div>
@@ -99,7 +104,7 @@ export function Lab() {
           {lab.skills.map((s, i) => (
             <span key={s}>
               {i > 0 && ', '}
-              <Link className="text-accent underline" to={`/study/${s}`}>{skillById(s)?.name ?? s}</Link>
+              <Link className="text-accent underline" to={path(`/study/${s}`)}>{skillById(s)?.name ?? s}</Link>
             </span>
           ))}
         </div>

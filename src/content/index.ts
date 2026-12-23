@@ -1,44 +1,24 @@
-import { ALL_SKILLS } from './blueprint'
-import { flashcards as f1 } from './flashcards/d1'
-import { flashcards as f2 } from './flashcards/d2'
-import { flashcards as f3 } from './flashcards/d3'
-import { flashcards as f4 } from './flashcards/d4'
-import { flashcards as f5 } from './flashcards/d5'
-import { flashcards as f6 } from './flashcards/d6'
-import { flashcards as f7 } from './flashcards/d7'
-import { LABS } from './labs/index'
-import { questions as q1 } from './questions/d1'
-import { questions as q2 } from './questions/d2'
-import { questions as q3 } from './questions/d3'
-import { questions as q4 } from './questions/d4'
-import { questions as q5 } from './questions/d5'
-import { questions as q6 } from './questions/d6'
-import { questions as q7 } from './questions/d7'
-import type { Flashcard, Question, SkillId } from './types'
+import { EXAM_LIST, EXAMS, examOfDomain } from './exams'
+import type { Domain, DomainId, Flashcard, Question, Scenario, Skill, SkillId } from './types'
 
-export const QUESTIONS: Question[] = [...q1, ...q2, ...q3, ...q4, ...q5, ...q6, ...q7]
-export const FLASHCARDS: Flashcard[] = [...f1, ...f2, ...f3, ...f4, ...f5, ...f6, ...f7]
-export { LABS }
+export { EXAMS, EXAM_LIST, examOfDomain, isExamKey } from './exams'
 
-export const questionById = new Map(QUESTIONS.map((q) => [q.id, q]))
-export const flashcardById = new Map(FLASHCARDS.map((f) => [f.id, f]))
+/** Ids are unique across exams, so these lookups span every exam. */
+export const questionById = new Map<string, Question>(EXAM_LIST.flatMap((e) => e.questions.map((q) => [q.id, q] as const)))
+export const flashcardById = new Map<string, Flashcard>(EXAM_LIST.flatMap((e) => e.flashcards.map((f) => [f.id, f] as const)))
+const domains = new Map<DomainId, Domain>(EXAM_LIST.flatMap((e) => e.domains.map((d) => [d.id, d] as const)))
+const skills = new Map<SkillId, Skill>(EXAM_LIST.flatMap((e) => e.skills.map((s) => [s.id, s] as const)))
+const scenarios = new Map<string, Scenario>(EXAMS.f.scenarios.map((s) => [s.id, s] as const))
 
-const lessonFiles = import.meta.glob('./lessons/*.md', { query: '?raw', import: 'default', eager: true }) as Record<
-  string,
-  string
->
-const labFiles = import.meta.glob('./labs/*.md', { query: '?raw', import: 'default', eager: true }) as Record<
-  string,
-  string
->
-const fileId = (path: string) => path.replace(/^.*\//, '').replace(/\.md$/, '')
+export const domainById = (id: DomainId): Domain => {
+  const found = domains.get(id)
+  if (!found) throw new Error(`Unknown domain ${id}`)
+  return found
+}
+export const skillById = (id: SkillId): Skill | undefined => skills.get(id)
+export const scenarioById = (id: string | undefined): Scenario | undefined => (id ? scenarios.get(id) : undefined)
 
-export const LESSONS: Partial<Record<SkillId, string>> = Object.fromEntries(
-  Object.entries(lessonFiles).map(([p, text]) => [fileId(p), text]),
-)
-export const LAB_TEXT: Record<string, string> = Object.fromEntries(
-  Object.entries(labFiles).map(([p, text]) => [fileId(p), text]),
-)
-
-export const lessonFor = (skill: SkillId): string | undefined => LESSONS[skill]
-export const skillsWithoutLessons = (): SkillId[] => ALL_SKILLS.filter((s) => !LESSONS[s.id]).map((s) => s.id)
+/** Route for a path inside an exam, e.g. examPath('f', '/study') → "/f/study". */
+export const examPath = (exam: string, to = '/') => `/${exam}${to === '/' ? '' : to}`
+/** Route to a skill's lesson in whichever exam owns it. */
+export const lessonPath = (skill: SkillId) => examPath(examOfDomain(skill), `/study/${skill}`)

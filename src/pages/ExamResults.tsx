@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Bar, toneFor } from '../components/Bar'
 import { QuestionCard } from '../components/QuestionCard'
-import { domainById, EXAM } from '../content/blueprint'
-import { questionById } from '../content/index'
+import { domainById, questionById, scenarioById } from '../content/index'
+import { useExam, usePath } from '../lib/examContext'
 import { isCorrect } from '../lib/scoring'
 import { useAppState } from '../lib/store'
 
@@ -11,11 +11,13 @@ type Filter = 'incorrect' | 'all'
 
 export function ExamResults() {
   const { examId } = useParams()
+  const { meta: EXAM } = useExam()
+  const path = usePath()
   const record = useAppState((s) => s.exams.find((e) => e.id === examId))
   const [filter, setFilter] = useState<Filter>('incorrect')
   const [open, setOpen] = useState<string | null>(null)
 
-  if (!record) return <p>Result not found. <Link className="text-accent underline" to="/exam">Mock exam</Link></p>
+  if (!record) return <p>Result not found. <Link className="text-accent underline" to={path('/exam')}>Mock exam</Link></p>
 
   const pass = record.scaled >= EXAM.passScaled
   const rows = record.items
@@ -24,6 +26,10 @@ export function ExamResults() {
     .map((r) => ({ ...r, ok: isCorrect(r.q!, r.sel) }))
   const shown = filter === 'all' ? rows : rows.filter((r) => !r.ok)
   const mins = Math.round(record.durationMs / 60_000)
+  const byScenario = (record.scenarios ?? []).map((id) => {
+    const rs = rows.filter((r) => r.q!.scenario === id)
+    return { scenario: scenarioById(id), correct: rs.filter((r) => r.ok).length, total: rs.length }
+  })
 
   return (
     <div className="space-y-6">
@@ -44,8 +50,8 @@ export function ExamResults() {
           <p className="text-xs text-muted">Missed items have been added to your review queue.</p>
         </div>
         <div className="ml-auto flex gap-2">
-          <Link className="btn" to="/review">Review queue</Link>
-          <Link className="btn-primary" to="/exam">New exam</Link>
+          <Link className="btn" to={path('/review')}>Review queue</Link>
+          <Link className="btn-primary" to={path('/exam')}>New exam</Link>
         </div>
       </section>
 
@@ -69,6 +75,28 @@ export function ExamResults() {
           })}
         </div>
       </section>
+
+      {byScenario.length > 0 && (
+        <section className="card">
+          <h2 className="mb-3 text-lg font-semibold">Score by scenario</h2>
+          <div className="space-y-3">
+            {byScenario.map((s) => {
+              const pct = s.total ? s.correct / s.total : 0
+              return (
+                <div key={s.scenario?.id} className="grid items-center gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_5rem]">
+                  <span className="text-sm">
+                    S{s.scenario?.num}. {s.scenario?.title}
+                  </span>
+                  <Bar value={pct} tone={toneFor(pct)} label={`Scenario ${s.scenario?.num} score`} />
+                  <span className="text-right text-sm tabular-nums">
+                    {s.correct}/{s.total}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
