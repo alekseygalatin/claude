@@ -2,6 +2,7 @@ import { useMemo, useRef, useSyncExternalStore } from 'react'
 import { EXAMS } from '../content/exams'
 import type { ExamKey } from '../content/types'
 import { useExam } from './examContext'
+import { syncGenerated } from './generated'
 import { type AppState, emptyState, loadState, saveState, STORAGE_KEY } from './storage'
 
 /**
@@ -15,17 +16,22 @@ interface Slot {
 
 const slots: Partial<Record<ExamKey, Slot>> = {}
 
-const slot = (exam: ExamKey): Slot =>
-  (slots[exam] ??= {
-    state: typeof window === 'undefined' ? emptyState() : loadState(EXAMS[exam].storageKey),
-    listeners: new Set(),
-  })
+function slot(exam: ExamKey): Slot {
+  let s = slots[exam]
+  if (!s) {
+    s = slots[exam] = { state: typeof window === 'undefined' ? emptyState() : loadState(EXAMS[exam].storageKey), listeners: new Set() }
+    syncGenerated(exam, s.state.generated)
+  }
+  return s
+}
 
 export const getState = (exam: ExamKey): AppState => slot(exam).state
 
 export function setState(exam: ExamKey, update: (s: AppState) => AppState): void {
   const s = slot(exam)
-  s.state = update(s.state)
+  const prev = s.state
+  s.state = update(prev)
+  if (s.state.generated !== prev.generated) syncGenerated(exam, s.state.generated)
   saveState(s.state, EXAMS[exam].storageKey)
   s.listeners.forEach((l) => l())
 }
@@ -37,6 +43,7 @@ export function resetStore(next: Partial<Record<ExamKey, AppState>> = {}): void 
   for (const exam of Object.keys(EXAMS) as ExamKey[]) {
     const s = slot(exam)
     s.state = next[exam] ?? emptyState()
+    syncGenerated(exam, s.state.generated)
     s.listeners.forEach((l) => l())
   }
   settings = loadSettings()

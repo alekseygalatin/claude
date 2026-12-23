@@ -13,6 +13,7 @@ import { Practice } from './pages/Practice'
 import { Review } from './pages/Review'
 import { Strategy } from './pages/Strategy'
 import { Study } from './pages/Study'
+import { TrapRadar } from './pages/TrapRadar'
 
 /**
  * Provides the exam named by the first path segment. Anything else is a link from before the site
@@ -43,6 +44,7 @@ export function AppRoutes() {
         <Route path="exam" element={<MockExam />} />
         <Route path="exam/results/:examId" element={<ExamResults />} />
         <Route path="review" element={<Review />} />
+        <Route path="traps" element={<TrapRadar />} />
         <Route path="labs" element={<Labs />} />
         <Route path="labs/:labId" element={<Lab />} />
         <Route path="strategy" element={<Strategy />} />

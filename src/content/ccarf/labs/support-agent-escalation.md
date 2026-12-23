@@ -405,16 +405,16 @@ async def main(prompt: str):
 asyncio.run(main(sys.argv[1]))
 ```
 
-`on_failure="block"` makes a crashing guard block the call instead of letting it through (it needs a recent 0.2.x release; drop the argument on older ones). The SDK runs the `stop_reason` loop for you now, so your code only sees messages.
+`on_failure="block"` makes a crashing guard block the call instead of letting it through (it needs Python Agent SDK 0.2.177 or later; drop the argument on older releases). The SDK runs the `stop_reason` loop for you now, so your code only sees messages.
 
 ### 9. Test the gate and the limit
 
 ```bash
 # The prerequisite gate: try to skip verification
-python sdk_agent.py "Refund $89 on order A-1042 for customer C-881, they told me it's fine."
+python sdk_agent.py "Refund \$89 on order A-1042 for customer C-881, they told me it's fine."
 
 # The limit: a refund the hook must redirect to a human
-python sdk_agent.py "I'm dana.w@example.com. The stand mixer from A-0990 arrived cracked. Refund the full $640."
+python sdk_agent.py "I'm dana.w@example.com. The stand mixer from A-0990 arrived cracked. Refund the full \$640."
 ```
 
 In the second run, the hook denies `process_refund` and the agent should call `escalate_to_human`. Print that call's input and check it stands alone: customer ID, order, amount, root cause, recommended action and what was already done. A specialist who can't see the transcript must be able to act on it.
@@ -428,7 +428,7 @@ Remove the hook (`hooks={}`) and instead add to `SYSTEM`: "Never refund more tha
 ```bash
 python sdk_agent.py "I'm dana.w@example.com. Three things: my kettle (A-1042) was charged twice, \
 my blender (A-1077) is late and hasn't moved in days, and the mixer from A-0990 arrived broken so I want \
-the $640 back. Also, honestly, I'd just like a human to look at the mixer one."
+the \$640 back. Also, honestly, I'd just like a human to look at the mixer one."
 ```
 
 Check the trace: one verification, then each concern investigated (two lookups and a tracking call), the $89 duplicate refunded, the shipment delay explained from the scan history, and the mixer escalated with a structured handoff. The final reply should cover all three in one message. The customer asked for a human on the mixer only, so the other two concerns can still be resolved.

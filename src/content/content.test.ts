@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXAM_LIST } from './exams'
 import { flashcardById, questionById } from './index'
+import { isTrapId } from './traps'
 import type { DomainId, ExamConfig, ExamKey, Question } from './types'
 
 interface Targets {
@@ -190,6 +191,16 @@ describe.each(EXAM_LIST.map((e) => [e.key, e] as const))('exam %s', (key, exam) 
         }
       })
     }
+
+    it(`${id} distractors carry a trap tag and keys do not`, () => {
+      const problems: string[] = []
+      for (const q of qs)
+        for (const o of q.options) {
+          if (o.correct && o.trap) problems.push(`${q.id} ${o.id}: correct option must not have a trap`)
+          if (!o.correct && !isTrapId(o.trap)) problems.push(`${q.id} ${o.id}: distractor needs a valid trap (got ${o.trap})`)
+        }
+      expect(problems).toEqual([])
+    })
 
     it(`${id} has a mix of multi-select items`, () => {
       if (qs.length === 0) return

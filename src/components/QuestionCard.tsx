@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
-import { domainById, lessonPath, scenarioById, skillById } from '../content/index'
+import { domainById, examOfDomain, examPath, lessonPath, scenarioById, skillById } from '../content/index'
+import { trapById } from '../content/traps'
 import type { OptionId, Question } from '../content/types'
 import { displayLetter } from '../lib/exam'
 import { isCorrect } from '../lib/scoring'
+import { PickDebrief } from './PickDebrief'
 
 interface Props {
   question: Question
@@ -33,6 +35,11 @@ export function QuestionCard({ question: q, order, selected, onChange, revealed 
           <span className="chip">D{domainById(q.domain).num} · {domainById(q.domain).short}</span>
           {skill && <span className="chip">{skill.name}</span>}
           <span className="chip">{q.type === 'multi' ? `Multi-select · choose ${q.selectCount}` : 'Single answer'}</span>
+          {q.generated && (
+            <span className="chip border-warn bg-warn-soft" title="Written by Claude for your trap gauntlet and checked by a second, blind Claude review. Not from the curated bank.">
+              AI-generated
+            </span>
+          )}
         </div>
       )}
       {!hideMeta && scenario && (
@@ -79,7 +86,18 @@ export function QuestionCard({ question: q, order, selected, onChange, revealed 
                 {revealed && isSel && !o.correct && <span className="text-sm font-semibold text-bad">Your pick</span>}
               </button>
               {revealed && (
-                <p className={`mt-1 ml-9 text-sm leading-relaxed ${o.correct ? 'text-ok' : 'text-muted'}`}>{o.why}</p>
+                <p className={`mt-1 ml-9 text-sm leading-relaxed ${o.correct ? 'text-ok' : 'text-muted'}`}>
+                  {!o.correct && trapById(o.trap) && (
+                    <Link
+                      className="mr-2 inline-block rounded-full border border-line px-2 py-0.5 text-xs font-medium text-muted no-underline hover:border-accent hover:text-accent"
+                      to={`${examPath(examOfDomain(q.domain), '/traps')}?focus=${o.trap}`}
+                      title={trapById(o.trap)!.tell}
+                    >
+                      Trap: {trapById(o.trap)!.name}
+                    </Link>
+                  )}
+                  {o.why}
+                </p>
               )}
             </div>
           )
@@ -104,6 +122,11 @@ export function QuestionCard({ question: q, order, selected, onChange, revealed 
               </a>
             ))}
           </div>
+          {!correct && selected.length > 0 && !hideMeta && (
+            <div className="mt-3">
+              <PickDebrief question={q} picked={selected} letterOf={(id) => displayLetter(order.indexOf(id))} />
+            </div>
+          )}
         </div>
       )}
     </article>

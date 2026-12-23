@@ -2,13 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { QuestionCard, toggleSelection } from '../components/QuestionCard'
 import { domainById, questionById, scenarioById, skillById } from '../content/index'
+import { trapById, TRAPS } from '../content/traps'
 import type { Domain, DomainId, OptionId, Question, SkillId } from '../content/types'
 import { buildExam, type ExamItem } from '../lib/exam'
 import { useExam, usePath } from '../lib/examContext'
 import { recordAnswer } from '../lib/progress'
 import { mulberry32, newSeed, shuffle } from '../lib/random'
 import { isCorrect } from '../lib/scoring'
-import { useStore } from '../lib/store'
+import { usableGenerated } from '../lib/generated'
+import { useAppState, useStore } from '../lib/store'
 import type { AppState } from '../lib/storage'
 
 type Filter = 'all' | 'new' | 'missed'
@@ -23,8 +25,12 @@ export function pickPractice(
   seed: number,
   domains: readonly Pick<Domain, 'id' | 'weight'>[],
 ): ExamItem[] {
-  // Scope is 'mixed', a domain id (d3, f1), a skill id (d3.1, f1.2) or a CCAR-F scenario id (s1–s6).
-  let qs = pool.filter((q) => scope === 'mixed' || q.domain === scope || q.skill === scope || q.scenario === scope)
+  // Scope is 'mixed', a domain id (d3, f1), a skill id (d3.1, f1.2), a CCAR-F scenario id (s1–s6),
+  // 'trap:<id>' (items with a distractor of that trap) or 'batch:<id>' (one generated gauntlet).
+  let qs: Question[]
+  if (scope.startsWith('batch:')) qs = pool.filter((q) => q.generated?.batch === scope.slice(6))
+  else if (scope.startsWith('trap:')) qs = pool.filter((q) => !q.generated && q.options.some((o) => !o.correct && o.trap === scope.slice(5)))
+  else qs = pool.filter((q) => !q.generated && (scope === 'mixed' || q.domain === scope || q.skill === scope || q.scenario === scope))
   if (filter === 'new') qs = qs.filter((q) => !attempts[q.id])
   if (filter === 'missed') qs = qs.filter((q) => attempts[q.id] && !attempts[q.id].lastCorrect)
   const n = count === 0 ? qs.length : Math.min(count, qs.length)
@@ -47,10 +53,15 @@ export function Practice() {
   const path = usePath()
   const { getState, setState } = useStore()
   const [params, setParams] = useSearchParams()
-  const initialScope = params.get('skill') ?? params.get('domain') ?? params.get('scenario') ?? 'mixed'
+  const deepTrap = params.get('trap')
+  const deepBatch = params.get('batch')
+  const initialScope =
+    params.get('skill') ?? params.get('domain') ?? params.get('scenario') ?? (deepTrap ? `trap:${deepTrap}` : deepBatch ? `batch:${deepBatch}` : 'mixed')
+  const generated = useAppState((s) => s.generated)
+  const pool = useMemo(() => [...QUESTIONS, ...usableGenerated(exam.key, generated)], [QUESTIONS, exam.key, generated])
   const [scope, setScope] = useState<string>(initialScope)
   const [filter, setFilter] = useState<Filter>('all')
-  const [count, setCount] = useState<number>(params.get('skill') ? 0 : 10)
+  const [count, setCount] = useState<number>(params.get('skill') || deepBatch ? 0 : 10)
   const [items, setItems] = useState<ExamItem[] | null>(null)
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<OptionId[]>([])
@@ -59,19 +70,19 @@ export function Practice() {
 
   const start = useCallback(
     (sc = scope) => {
-      const picked = pickPractice(QUESTIONS, getState().attempts, sc, filter, count, newSeed(), DOMAINS)
+      const picked = pickPractice(pool, getState().attempts, sc, filter, count, newSeed(), DOMAINS)
       setItems(picked)
       setIndex(0)
       setSelected([])
       setRevealed(false)
       setResults([])
     },
-    [scope, filter, count, QUESTIONS, DOMAINS, getState],
+    [scope, filter, count, pool, DOMAINS, getState],
   )
 
-  // Deep links (?skill= / ?domain=) start a drill immediately.
+  // Deep links (?skill= / ?domain= / ?scenario= / ?trap= / ?batch=) start a drill immediately.
   useEffect(() => {
-    if (params.get('skill') || params.get('domain') || params.get('scenario')) {
+    if (params.get('skill') || params.get('domain') || params.get('scenario') || params.get('trap') || params.get('batch')) {
       setScope(initialScope)
       start(initialScope)
     }
@@ -112,11 +123,16 @@ export function Practice() {
 
   const scopeLabel = useMemo(() => {
     if (scope === 'mixed') return 'Mixed (blueprint-weighted)'
+    if (scope.startsWith('trap:')) return `Trap drill: ${trapById(scope.slice(5))?.name ?? scope}`
+    if (scope.startsWith('batch:')) {
+      const g = pool.find((q) => q.generated?.batch === scope.slice(6))
+      return `Trap gauntlet: ${trapById(g?.generated?.trap)?.name ?? 'generated items'}`
+    }
     if (scope.includes('.')) return skillById(scope as SkillId)?.name ?? scope
     const sc = scenarioById(scope)
     if (sc) return `Scenario ${sc.num}: ${sc.title}`
     return domainById(scope as DomainId).name
-  }, [scope])
+  }, [scope, pool])
 
   if (!items) {
     return (
@@ -141,6 +157,17 @@ export function Practice() {
                   ))}
                 </optgroup>
               )}
+              <optgroup label="By trap (items where this wrong-answer pattern is on offer)">
+                {TRAPS.map((t) => {
+                  const n = QUESTIONS.filter((x) => x.options.some((o) => !o.correct && o.trap === t.id)).length
+                  return n > 0 ? (
+                    <option key={t.id} value={`trap:${t.id}`}>
+                      Trap: {t.name} ({n})
+                    </option>
+                  ) : null
+                })}
+              </optgroup>
+              {scope.startsWith('batch:') && <option value={scope}>{scopeLabel}</option>}
               {DOMAINS.map((d) => (
                 <optgroup key={d.id} label={`D${d.num}. ${d.name} (${d.weight}%)`}>
                   <option value={d.id}>All of D{d.num}</option>

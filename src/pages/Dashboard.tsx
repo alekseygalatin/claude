@@ -3,6 +3,8 @@ import { Bar, toneFor } from '../components/Bar'
 import { useExam, usePath } from '../lib/examContext'
 import { domainMastery, readiness, skillMastery } from '../lib/progress'
 import { dueKeys } from '../lib/srs'
+import { trapById } from '../content/traps'
+import { MIN_EXPOSURES, trapRows, worstTraps } from '../lib/trapStats'
 import { useAppState, useStore } from '../lib/store'
 
 const DAY = 86_400_000
@@ -18,6 +20,9 @@ export function Dashboard() {
   const lessonsRead = useAppState((s) => s.lessonsRead)
   const examDate = useAppState((s) => s.settings.examDate)
   const current = useAppState((s) => s.currentExam)
+  const traps = useAppState((s) => s.traps)
+  const topTraps = worstTraps(traps, 3)
+  const trapExposures = trapRows(traps).reduce((a, r) => a + r.offered, 0)
 
   const ready = readiness(QUESTIONS, attempts, DOMAINS)
   const due = dueKeys(srs).length
@@ -106,6 +111,37 @@ export function Dashboard() {
             )
           })}
         </div>
+      </section>
+
+      <section className="card" aria-label="Top traps">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">Traps you fall for</h2>
+          <Link className="text-sm text-accent underline" to={path('/traps')}>Open Trap Radar</Link>
+        </div>
+        {topTraps.length === 0 ? (
+          <p className="text-sm text-muted">
+            {trapExposures === 0
+              ? 'Every wrong option is tagged with the reasoning trap it sets. Answer some questions and this shows the patterns that catch you most.'
+              : `Calibrating: a trap shows a rate after you have met it ${MIN_EXPOSURES} times. No calibrated trap has caught you yet.`}
+          </p>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {topTraps.map((r) => (
+              <li key={r.trap} className="space-y-1">
+                <Link className="font-medium hover:text-accent" to={`${path('/traps')}?focus=${r.trap}`}>
+                  {trapById(r.trap)?.name}
+                </Link>
+                <Bar value={r.rate} tone={r.rate >= 0.3 ? 'bad' : r.rate >= 0.15 ? 'warn' : 'ok'} label={`${trapById(r.trap)?.name} fall rate`} />
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span>
+                    fell {r.fell}/{r.offered}
+                  </span>
+                  <Link className="text-accent underline" to={`${path('/practice')}?trap=${r.trap}`}>Drill</Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">

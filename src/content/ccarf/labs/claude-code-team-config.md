@@ -196,7 +196,7 @@ claude mcp add --scope user memory-lab -- npx -y @modelcontextprotocol/server-me
 claude mcp list
 ```
 
-Start `claude`, approve the project servers when asked, and run `/mcp`. All three servers are connected at once and their tools are all available. Try: "List the files in the team docs server, then store a note in memory-lab that money is in cents." Unset `PARCELBOOK_GITHUB_PAT` and run `claude mcp list` again to see the missing-variable warning instead of a leaked default.
+Start `claude`, approve the project servers when asked, and run `/mcp`. All three servers are connected at once and their tools are all available. Try: "List the files in the team docs server, then store a note in memory-lab that money is in cents." Unset `PARCELBOOK_GITHUB_PAT` and run `claude mcp list` again: Claude Code warns that the variable is missing and names it, and the server keeps the unexpanded `${PARCELBOOK_GITHUB_PAT}` text rather than any real token.
 
 ### 7. A forked skill, and what `allowed-tools` really does
 
@@ -234,7 +234,7 @@ When you're done, run `npx vitest run` on the new files and report the result.
 EOF
 ```
 
-In a new session:
+Start a new session in Manual mode with `claude --permission-mode default`, so permission prompts are visible. (Newer installs may start in auto mode, where a classifier approves most calls and the difference between pre-approved and prompted tools is hard to see.)
 
 1. Type `/map-module` and pause: the autocomplete shows `[module-path]`. Run `/map-module packages/billing`. Note the context size from `/context` before and after: only the short table comes back, not the files the Explore subagent read.
 2. Run `/scaffold-tests src/api`. Writes happen without a prompt because `Write` is pre-approved. The skill's last instruction asks for a test run, and that Bash call is denied: `disallowed-tools` blocks the listed tools while the skill is active (for a skill without `context: fork`, until the end of the turn that invoked it).

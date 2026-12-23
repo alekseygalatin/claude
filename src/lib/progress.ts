@@ -2,6 +2,7 @@ import type { Domain, DomainId, OptionId, Question, SkillId } from '../content/t
 import { isCorrect } from './scoring'
 import { newCard, review } from './srs'
 import type { AppState } from './storage'
+import { recordTraps } from './trapStats'
 
 export interface Mastery {
   answered: number
@@ -66,6 +67,7 @@ export function recordAnswer(
       lastCorrect: correct,
       lastAt: now,
       lastSure: sure,
+      lastPick: [...selected],
     },
   }
   const key = `q:${q.id}`
@@ -73,5 +75,5 @@ export function recordAnswer(
   const srs = { ...s.srs }
   if (existing) srs[key] = review(existing, correct && sure !== false, now)
   else if (!correct || sure === false) srs[key] = newCard(now)
-  return { ...s, attempts, srs }
+  return { ...s, attempts, srs, traps: recordTraps(s.traps ?? {}, q, selected) }
 }

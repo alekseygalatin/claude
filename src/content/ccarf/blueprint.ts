@@ -415,10 +415,10 @@ export const OFFICIAL_RESOURCES_F = [
   { title: 'Official certification FAQ', url: 'https://anthropic-partners.skilljar.com/page/faq-certifications' },
   { title: 'Claude Developer Platform docs', url: 'https://platform.claude.com/docs/en/home' },
   { title: 'Claude Code docs', url: 'https://code.claude.com/docs/en/overview' },
-  { title: 'Claude Agent SDK overview', url: 'https://platform.claude.com/docs/en/agent-sdk/overview' },
+  { title: 'Claude Agent SDK overview', url: 'https://code.claude.com/docs/en/agent-sdk/overview' },
   { title: 'Model Context Protocol', url: 'https://modelcontextprotocol.io/' },
   { title: 'Anthropic Academy (free courses)', url: 'https://anthropic.skilljar.com/' },
   { title: 'Building effective agents (Anthropic engineering)', url: 'https://www.anthropic.com/research/building-effective-agents' },
-  { title: 'Writing effective tools for agents', url: 'https://www.anthropic.com/engineering/writing-tools-for-agents' },
-  { title: 'How we built our multi-agent research system', url: 'https://www.anthropic.com/engineering/multi-agent-research-system' },
+  { title: 'Writing effective tools for agents', url: 'https://www.anthropic.com/research/writing-tools-for-agents' },
+  { title: 'How we built our multi-agent research system', url: 'https://www.anthropic.com/research/multi-agent-research-system' },
 ]

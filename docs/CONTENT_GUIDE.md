@@ -52,10 +52,10 @@ export const questions: Question[] = [
     selectCount: 1,
     stem: 'A regional insurer is ... Which change BEST ...?',
     options: [
-      { id: 'A', text: '...', correct: false, why: '...' },
+      { id: 'A', text: '...', correct: false, why: '...', trap: 'after-the-fact' },
       { id: 'B', text: '...', correct: true,  why: '...' },
-      { id: 'C', text: '...', correct: false, why: '...' },
-      { id: 'D', text: '...', correct: false, why: '...' },
+      { id: 'C', text: '...', correct: false, why: '...', trap: 'over-privilege' },
+      { id: 'D', text: '...', correct: false, why: '...', trap: 'prompt-only' },
     ],
     takeaway: 'Least privilege removes unneeded capabilities; logging and confirmations only compensate.',
     difficulty: 2,             // 1 = recall/apply, 2 = analyze, 3 = evaluate trade-offs under competing constraints
@@ -76,6 +76,9 @@ Rules (the content tests enforce the mechanical ones):
    letter in `text` or `why`.
 4. **Distractors must be plausible** — each should embody a real trap (detective-instead-of-preventive, prompt-only
    rule, bigger model, over-engineering, premature optimization, wrong layer, ignoring the binding constraint).
+   **Tag every distractor** with `trap: '<id>'`, the one trap from `src/content/traps.ts` it primarily embodies
+   (use its `why` as the evidence; never tag a correct option). The tags drive Trap Radar, which tells learners
+   which reasoning pattern they keep falling for, so pick the most specific fitting trap.
    **No cues** (the content tests enforce the measurable ones):
    - Each correct option is 0.8–1.2× the mean distractor length. Across a domain the key must not be predictably the
      longest, the second-longest or the shortest, and in multi items the keys must not be the k longest.
@@ -223,9 +226,10 @@ or nuance, and never let an item's key depend on the difference.**
 | Skill frontmatter | `context: fork` runs the skill in a forked subagent. `agent` picks the subagent type. `argument-hint` shows hint text for arguments. `disable-model-invocation`. **`allowed-tools` pre-approves the listed tools (no permission prompt); it does not remove other tools. `disallowed-tools` removes tools.** | Never claim `allowed-tools` blocks other tools. |
 | CLAUDE.md | Managed policy, user `~/.claude/CLAUDE.md`, project `./CLAUDE.md` or `./.claude/CLAUDE.md`, personal `./CLAUDE.local.md` (gitignored). Subdirectory CLAUDE.md files load when Claude works with files in that directory. `@path` imports nest at most 4 hops deep. `.claude/rules/*.md` take an optional `paths:` frontmatter of globs. `/memory` opens and edits the loaded memory files. | Guide-aligned. |
 | CLI | `-p`/`--print` non-interactive. `--output-format text|json|stream-json`. `--json-schema '<schema>'` returns validated JSON in `structured_output` (print mode only). `--allowedTools`, `--max-turns`, `--permission-mode plan`. `/compact [instructions]`. | Guide-aligned. |
+| Tool availability | Glob and Grep are not in Claude Code's default tool set on macOS, Linux and WSL. Agent SDK subagents run in the background by default. Launching a subagent is not itself a permission prompt. `MAX_MCP_OUTPUT_TOKENS` caps MCP tool output. | Don't build a key on these details. |
 | Plan mode / Explore | Plan mode is entered with `--permission-mode plan`, the Shift+Tab mode cycle, or `/plan`. Built-in **Explore** subagent: fast codebase search and analysis; has no Edit or Write tools. | Guide-aligned. |
 | MCP config | Scopes: local (the default, private to you in this project), project (`.mcp.json`, shared, approved on first use), user (`~/.claude.json`, all your projects). `.mcp.json` supports `${VAR}` and `${VAR:-default}`. Tools from all connected servers are available together. | The guide simplifies to project vs user; that's fine. |
-| `tool_choice` | `auto`, `any`, `tool` (named), `none`. Forced choices (`any` or `tool`) error with manual extended thinking. **Some newer models reject `any` and `tool` outright**: Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.x. | Teach the guide's semantics. Never imply forced tool choice works on every model; scope it ("on models that support forced tool choice") or test the concept. |
+| `tool_choice` | `auto`, `any`, `tool` (named), `none`. Forced choices (`any` or `tool`) error with manual extended thinking. **Some newer models reject `any` and `tool` outright** (400): Opus 5.5/5.6, Sonnet 5.5/5.6, Fable 5.1/5.2 and Mythos 5.1/5.2. Fable 5 and Mythos 5 still accept them. | Teach the guide's semantics. Never imply forced tool choice works on every model; scope it ("on models that support forced tool choice") or test the concept. |
 | Structured output | Tool use with a JSON schema is the guide's method. The API now also has **structured outputs**: JSON outputs (`output_config.format`) and **strict tool use**, which guarantees tool inputs validate. Semantic errors still need validation. | Keys follow the guide (schema via tool use; validate semantics in code). Lessons mention strict tool use and structured outputs as the current mechanisms. |
 | Batches | 50% of standard prices. Most batches finish in under 1 hour, and results are available once all requests finish or after 24 hours. No latency SLA. `custom_id` matches 1–64 `[a-zA-Z0-9_-]`. Max 100,000 requests or 256 MB. Results are kept 29 days and are not guaranteed to be in order. | Guide-aligned. |
 | stop_reason | `end_turn`, `tool_use`, `max_tokens`, `stop_sequence`, `pause_turn`, `refusal`, `model_context_window_exceeded` (+ newer ones). | Lessons may mention that loops must also handle `max_tokens`, `pause_turn` and `refusal`. Keys about loop control follow the guide. |

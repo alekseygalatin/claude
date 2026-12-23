@@ -12,6 +12,7 @@ const NAV = [
   { to: '/practice', label: 'Practice' },
   { to: '/exam', label: 'Mock exam' },
   { to: '/review', label: 'Review' },
+  { to: '/traps', label: 'Trap Radar' },
   { to: '/labs', label: 'Labs' },
   { to: '/strategy', label: 'Strategy' },
   { to: '/about', label: 'About' },

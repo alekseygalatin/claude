@@ -23,6 +23,14 @@ switch from the header. Progress is kept separately for each exam.
   - **CCAR-F**: 4, 2 or 1 random scenarios with 15 items each, multiple-response included and grouped by scenario with the scenario brief shown.
   - Both prefer questions you haven't answered yet and include a timer, flagging, a navigator and a review screen. You get an estimated scaled score and a report by domain (and by scenario for CCAR-F). An exam in progress survives a reload.
 - **Spaced review**: a 5-box Leitner queue for missed or unsure questions and for flashcards.
+- **Trap Radar**: every distractor in both banks is tagged with the reasoning trap it sets (18 traps, see
+  `src/content/traps.ts`). The site tracks which traps you fall for, first exposures against recent ones. It offers a
+  drill per trap, a dashboard panel and a shareable PNG progress card.
+- **Optional Claude features (bring your own key)**:
+  - **Ask Claude why a wrong pick looked right.** Claude diagnoses the belief behind your pick.
+  - **Trap gauntlet.** Claude writes five new items aimed at your worst trap. Each item has to pass the bank's structural checks, and a second, blind Claude call has to reach the same answer; anything else is dropped.
+  - **Where generated items go.** They're labelled AI-generated and stay out of mocks and the readiness score.
+  - **API key handling.** The key is kept in its own browser storage entry and is never included in exports. It is sent only to `api.anthropic.com`.
 - **Hands-on labs**: guided exercises with the Claude API, Claude Code, MCP and the Agent SDK, each with a saved checklist.
 - **Exam strategy**: a page for each exam on reading items, distractor patterns, pacing, and a 4-week plan.
 - Progress lives in `localStorage` under a separate key for each exam. You can export and import it on the About page.
