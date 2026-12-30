@@ -201,7 +201,7 @@ export const questions: Question[] = [
     stem:
       'Your CI review job already uses --json-schema, so every finding has location, issue, severity and suggested_fix fields. The content still varies: suggested_fix ranges from "consider improving this" to a full patch, and some issue texts just restate the code. The prompt has a paragraph describing what a good finding looks like, and rewording it twice changed little. What is the most effective next step?',
     options: [
-      { id: 'A', text: 'Add minLength constraints of 40 characters to issue and suggested_fix in the schema so short, vague entries are rejected.', correct: false, why: 'Length is not quality: a padded, vague fix still passes, and restated code is often long. The API\'s structured outputs also accept minLength without enforcing it.', trap: 'wrong-fact' },
+      { id: 'A', text: 'Add minLength constraints of 40 characters to issue and suggested_fix in the schema so short, vague entries are rejected.', correct: false, why: 'Length is not quality: a padded, vague fix still passes, and restated code is often long. The problem is what the fields say, which a length rule does not define.', trap: 'wrong-root-cause' },
       { id: 'B', text: 'Add two or three example findings in the exact format, each with a specific issue and a concrete fix at the expected depth.', correct: true, why: 'When detailed instructions alone still give inconsistent output, a few examples are the most effective way to show the exact content and depth wanted.' },
       { id: 'C', text: 'Switch the job to forced tool use with a findings tool, so the model must call the tool rather than reply with text.', correct: false, why: 'Structure is already guaranteed by --json-schema. The problem is the quality of the field contents, which a tool call does not change.', trap: 'wrong-root-cause' },
       { id: 'D', text: 'Expand the paragraph into a detailed checklist of a dozen rules that each finding must satisfy before it gets posted.', correct: false, why: 'More instructions is what has already failed twice. Showing a finished finding communicates the target better than describing it.', trap: 'prompt-only' },
@@ -649,7 +649,7 @@ export const questions: Question[] = [
     type: 'multi',
     selectCount: 2,
     stem:
-      'Your team is moving extraction from prompt-only JSON to strict tool use. To decide which validators to keep, you list the errors your pipeline logged last quarter, before any of the planned changes. Validators cost little, but you want to delete the ones that can no longer fire. Which TWO of them can still occur after strict tool use is enabled, so their checks must stay in code? (Choose TWO.)',
+      'Your team is moving extraction from prompt-only JSON to strict tool use. To decide which validators to keep, you list the errors your pipeline logged last quarter, before any of the planned changes. Validators cost little, but you want to delete the ones that strict tool use makes redundant. Which TWO of them check something strict tool use cannot guarantee, so they must stay in code? (Choose TWO.)',
     options: [
       { id: 'A', text: 'JSON parse error: unexpected token "}" at position 412 of the reply.', correct: false, why: 'A syntax error. Tool use with a strict schema returns parsed, valid input, so this goes away.', trap: 'wrong-fact' },
       { id: 'B', text: 'Missing required property: currency, on the top-level invoice object.', correct: false, why: 'A schema violation. Strict tool use guarantees required properties are present.', trap: 'wrong-fact' },
@@ -773,7 +773,7 @@ export const questions: Question[] = [
     type: 'single',
     selectCount: 1,
     stem:
-      'Every Monday at 09:00 your team reviews a dependency-risk summary built from about 3,000 Claude calls across your repositories. The job runs synchronously at 06:00 on Monday and sometimes is not finished by 09:00. A summary based on weekend data is fine for the team. Cost is under review, and a colleague argues that the Message Batches API is unsuitable because it has no latency guarantee. What should you do?',
+      'Every Monday at 09:00 your team reviews a dependency-risk summary built from about 3,000 Claude calls across your repositories. The job runs synchronously at 06:00 on Monday and sometimes is not finished by 09:00. A summary based on data up to Saturday is fine for the team. Cost is under review, and a colleague argues that the Message Batches API is unsuitable because it has no latency guarantee. What should you do?',
     options: [
       { id: 'A', text: 'Keep the synchronous job, since without a latency SLA a batch could miss the 09:00 review meeting.', correct: false, why: 'The deadline is known days ahead. Lack of an SLA only matters when the submission leaves less than the 24-hour window.', trap: 'latency-mismatch' },
       { id: 'B', text: 'Move to batches submitted at 06:00 on Monday and poll for results until the meeting starts.', correct: false, why: 'Three hours is well inside the 24-hour window, so there is no guarantee results arrive before 09:00.', trap: 'latency-mismatch' },
@@ -882,7 +882,7 @@ export const questions: Question[] = [
       { id: 'B', text: 'Run a separate verification pass that re-checks each candidate against the code and attaches a confidence value.', correct: true, why: 'An independent verification pass gives a per-finding confidence signal from a reviewer that did not produce the finding.' },
       { id: 'C', text: 'Set the routing thresholds from a labelled set of past findings marked accepted or dismissed, not from raw values.', correct: true, why: 'Calibrating thresholds against labelled outcomes turns raw confidence into routing you can trust and tune.' },
       { id: 'D', text: 'Post every finding inline and let developer dismissals filter out the noise as the team gets used to the bot.', correct: false, why: 'This is the trust-eroding flood the routing is meant to prevent. Developers start ignoring all findings.', trap: 'misplaced-human' },
-      { id: 'E', text: 'Run the review three times and post only the findings that appear in all three runs, sending the rest to triage.', correct: false, why: 'Requiring unanimity suppresses real bugs that are caught only some of the time, and it triples the cost.', trap: 'self-assessment' },
+      { id: 'E', text: 'Run the review three times and post only the findings that appear in all three runs, sending the rest to triage.', correct: false, why: 'Requiring unanimity suppresses real bugs that are caught only some of the time, and it triples the cost.', trap: 'hidden-failure' },
     ],
     takeaway: 'Route findings with confidence from a verification pass, calibrated against labelled outcomes.',
     difficulty: 3,
@@ -902,7 +902,7 @@ export const questions: Question[] = [
       { id: 'A', text: 'Send the source document and the extracted JSON to a fresh instance and have it verify each field against the source.', correct: true, why: 'A fresh instance has no stake in the first extraction, so it checks each value against the source rather than re-reading its own answer.' },
       { id: 'B', text: 'Enable extended thinking for the original extraction call, so that the model checks its own work before answering.', correct: false, why: 'Longer reasoning in the generating context is still self-review, and it is less effective than an independent check.', trap: 'self-assessment' },
       { id: 'C', text: 'Keep the double-check in the same conversation but phrase it more strongly, asking for at least three corrections.', correct: false, why: 'The same context still anchors the check, and a quota of corrections invites changes to correct fields.', trap: 'self-assessment' },
-      { id: 'D', text: 'Have the model output a confidence score for each field, and send the low-confidence fields to a human reviewer.', correct: false, why: 'Uncalibrated confidence from the generating context often rates wrong values highly, and this spends the extra call on nothing that checks the source.', trap: 'self-assessment' },
+      { id: 'D', text: 'Have the model output a confidence score for each field, and send the low-confidence fields to a human reviewer.', correct: false, why: 'Uncalibrated confidence from the generating context often rates wrong values highly, and nothing in this design checks the values against the source.', trap: 'self-assessment' },
     ],
     takeaway: 'Use an independent instance, given only the source and the output, to verify extractions.',
     difficulty: 2,

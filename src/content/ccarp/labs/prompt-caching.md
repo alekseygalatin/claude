@@ -127,7 +127,7 @@ Extend the loop to 50 questions and re-run the calculation. Then compute the bre
 - The latency printed here is **total request latency** for a non-streaming call, which includes generating the answer. It usually drops on hits for long prefixes. To measure time to first token, call `client.messages.stream(...)` and time the first text event instead.
 - The timestamp at the top produces a fresh cache **write on every call** — you pay the write premium with no reads. Moving volatile content after the breakpoint fixes it.
 - The saving grows with the number of reuses within the TTL; with very few reuses, caching can cost slightly more than not caching.
-- If `cache_creation_input_tokens` is always 0, your prefix is below the model's minimum cacheable length.
+- If `cache_creation_input_tokens` and `cache_read_input_tokens` are both 0 on every call, your prefix is below the model's minimum cacheable length (512 tokens on Opus 5.5).
 
 ## Checklist
 

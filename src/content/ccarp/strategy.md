@@ -6,19 +6,19 @@ and there are only a handful of patterns to recognise.
 
 ## The exam at a glance (guide v1.1, from 7 Dec 2026)
 
-> **Where these facts come from.** Item count, time, passing score, score report, fee, retake waits and validity are confirmed on the official Anthropic Partner Academy certification FAQ and policies pages. The domain weights and the 39 skills come from third-party summaries of exam guide v1.1, which agree with each other; check them against the official exam guide on the Partner Academy.
+> **Where these facts come from.** Item count, format, time, passing score, score report, delivery, the closed-book rule, fee, retake waits, validity and the absence of a formal prerequisite are confirmed on the official Anthropic Partner Academy certification FAQ and policies pages. The domain weights, the 39 skills, the v1.1 changes and the recommended background come from third-party summaries of exam guide v1.1, which agree with each other; check them against the official exam guide on the Partner Academy.
 
 | | |
 |---|---|
 | Items | 70 (60 scored + 10 unscored trial items you cannot identify) |
 | Time | 120 minutes, about **1 min 43 s per item** |
 | Item types | Scenario-based **multiple choice only** (official FAQ). This site also has some "Choose TWO" items for practice; they are excluded from mock exams. |
-| Passing score | 720 on a 100–1,000 scaled score. This is not "72%". The cut comes from a standard-setting study. |
-| Score report | Pass/fail, scaled score, and % correct per domain |
+| Passing score | 720 on a 100–1,000 scaled score. This is not "72%": scaled scoring equates results across exam forms of slightly different difficulty. |
+| Score report | Pass/fail, scaled score, and % correct in each exam section |
 | Delivery | Pearson VUE, online proctored or test centre. Closed book, no AI tools. |
 | Fee / validity | US$175 · valid 12 months · free open-book online renewal assessment |
 | Retakes | Waits of 14 / 30 / 90 days after successive failures. Max 4 attempts in a rolling 12 months. |
-| Recommended background | 3+ yrs systems architecture and 6+ months hands-on production work with Claude. Architect – Foundations (CCAR-F) is recommended but not required. |
+| Recommended background | Third-party summaries report 3+ yrs of systems architecture and 6+ months of hands-on production work with Claude. Officially there is no formal prerequisite; Architect – Foundations (CCAR-F) is the natural place to start but not required. |
 
 ### Domain weights: where the points are
 
@@ -35,6 +35,8 @@ and there are only a handful of patterns to recognise.
 D3 + D1 + D4 + D5 make up **72%** of the exam, so spend your time there first.
 
 ### What changed in v1.1 (if you studied from older material)
+
+As reported by the third-party summaries:
 
 - 63 → **70 items** (10 unscored), same 120 minutes, so pacing is tighter.
 - Stakeholder & Lifecycle dropped from 14% → **7%**. Integration rose to 21% and Governance to 16%.
@@ -106,7 +108,7 @@ D3 + D1 + D4 + D5 make up **72%** of the exam, so spend your time there first.
 ## Official resources
 
 - [Anthropic Academy](https://anthropic.skilljar.com/) (free): *Building with the Claude API*, *Introduction to Model Context Protocol*, *MCP: Advanced Topics*, *Claude Code in Action*, *Introduction to Agent Skills*, *Introduction to Subagents*, and the courses on Claude with Amazon Bedrock and Google Vertex AI.
-- [Claude Developer Platform docs](https://docs.claude.com/en/home): tool use, prompt caching, extended thinking, context management, batches, and the platforms.
+- [Claude Developer Platform docs](https://platform.claude.com/docs/en/home): tool use, prompt caching, extended thinking, context management, batches, and the platforms.
 - [Claude Code docs](https://code.claude.com/docs/en/overview): settings, permissions, hooks, plugins, and the Agent SDK.
-- [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) and [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents).
+- [Building effective agents](https://www.anthropic.com/research/building-effective-agents) and [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents).
 - The official **exam guide** (with sample questions) on the [Claude Partner Network academy](https://anthropic-partners.skilljar.com/). Registration requires a partner-organisation account.

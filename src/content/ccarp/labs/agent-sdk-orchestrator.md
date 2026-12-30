@@ -4,7 +4,7 @@
 
 **Skills exercised:** orchestrator/subagent decomposition and context isolation (d1.4), Agent SDK configuration (d7.2), context token economics (d2.4).
 
-**Tested with:** Python 3.12, `claude-agent-sdk` 0.2.x (which bundles the Claude Code engine), Claude Opus 5.5 as the main agent and Sonnet for the subagents. Model names and prices change; check the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) before you run.
+**Tested with:** Python 3.12, `claude-agent-sdk` 0.2.x (which bundles the Claude Code engine), Claude Opus 5.5 as the main agent and Sonnet for the subagents. Model names and prices change; check the [models overview](https://platform.claude.com/docs/en/models/overview) before you run.
 
 ## Prerequisites
 

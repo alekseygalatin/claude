@@ -4,7 +4,7 @@
 
 **Skills exercised:** agentic loops (f1.1), enforcement and handoff (f1.4), hooks (f1.5), tool descriptions (f2.1), structured MCP errors (f2.2), escalation patterns (f5.2).
 
-**Tested with:** Python 3.12, `anthropic` 2.x, `claude-agent-sdk` 0.2.x (it runs the Claude Code engine under the hood), `claude-sonnet-5-6`. Model IDs change; check the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) before you run. **Cost:** about 30–40 short agent runs, roughly US$1–3 in total. Part B caps each run with `max_budget_usd`.
+**Tested with:** Python 3.12, `anthropic` 2.x, `claude-agent-sdk` 0.2.x (it runs the Claude Code engine under the hood), `claude-sonnet-5-6`. Model IDs change; check the [models overview](https://platform.claude.com/docs/en/models/overview) before you run. **Cost:** about 30–40 short agent runs, roughly US$1–3 in total. Part B caps each run with `max_budget_usd`.
 
 ## Prerequisites
 
@@ -255,7 +255,7 @@ def run(user_text: str, tools=DETAILED, backstop: int = 25):
     STATE.update(verified_customer_id=None, a1077_timed_out=False)
     messages = [{"role": "user", "content": user_text}]
     for turn in range(backstop):
-        resp = client.messages.create(model=MODEL, max_tokens=4000, system=SYSTEM, tools=tools, messages=messages)
+        resp = client.messages.create(model=MODEL, max_tokens=16000, system=SYSTEM, tools=tools, messages=messages)
         messages.append({"role": "assistant", "content": resp.content})   # keep every block, thinking included
         print(f"[turn {turn}] stop_reason={resp.stop_reason}")
 
@@ -385,7 +385,8 @@ async def main(prompt: str):
         system_prompt=SYSTEM,
         model="claude-sonnet-5-6",
         mcp_servers={"support": server},
-        tools=[],                                  # no built-in tools: only our MCP tools (loaded upfront)
+        tools=[],                                  # no built-in tools: only our MCP tools
+        env={"ENABLE_TOOL_SEARCH": "false"},       # 5 tools: load full definitions upfront, as in Part A
         allowed_tools=["mcp__support__*"],         # pre-approve our tools so nothing prompts
         permission_mode="dontAsk",                 # anything not pre-approved is denied, never prompted
         hooks={"PreToolUse": [HookMatcher(matcher="^mcp__support__", hooks=[policy_gate], on_failure="block")]},
@@ -405,7 +406,7 @@ async def main(prompt: str):
 asyncio.run(main(sys.argv[1]))
 ```
 
-`on_failure="block"` makes a crashing guard block the call instead of letting it through (it needs Python Agent SDK 0.2.177 or later; drop the argument on older releases). The SDK runs the `stop_reason` loop for you now, so your code only sees messages.
+`on_failure="block"` makes a crashing guard block the call instead of letting it through (it needs Python Agent SDK 0.2.177 or later; drop the argument on older releases). The SDK runs the `stop_reason` loop for you now, so your code only sees messages. A single-shot `query()` raises after it yields an error result (for example `error_max_turns` or `error_max_budget_usd`), so wrap the loop in `try`/`except` if you script many runs, as in step 10.
 
 ### 9. Test the gate and the limit
 

@@ -93,7 +93,7 @@ export const questions: Question[] = [
     type: 'multi',
     selectCount: 2,
     stem:
-      'Brightwater Logistics published an internal plugin marketplace. Within a week engineers reported two failures: installs ending with "Plugin not found in marketplace", and the whole marketplace failing to load after someone added an entry pointing at a plugin in a sibling folder. Plugin authors edit marketplace.json by hand and push straight to the default branch with no automated checks. Which TWO practices would MOST directly prevent these failures? (Choose TWO.)',
+      'Brightwater Logistics published an internal plugin marketplace. Within a week engineers reported two failures: installs ending with "Plugin not found in marketplace", and a newly added entry rejected as invalid because its source points at a plugin in a sibling folder outside the marketplace root. Plugin authors edit marketplace.json by hand and push straight to the default branch with no automated checks. Which TWO practices would MOST directly prevent these failures? (Choose TWO.)',
     options: [
       {
         id: 'A',
@@ -611,7 +611,7 @@ export const questions: Question[] = [
     type: 'single',
     selectCount: 1,
     stem:
-      'An architect at Fenwick Aerospace will work interactively with Claude Code to study a 15-year-old flight-scheduling codebase and produce a step-by-step refactoring proposal. Policy says no source file may change until a senior engineer reviews the proposal. The architect wants Claude to read files freely and to approve, case by case, commands such as running the existing test suite while exploring. Which permission mode BEST fits this phase?',
+      'An architect at Fenwick Aerospace will work interactively with Claude Code to study a 15-year-old flight-scheduling codebase and produce a step-by-step refactoring proposal. Policy says no source file may change until a senior engineer reviews the proposal. The architect wants Claude to read files freely and to run exploratory commands, such as the existing test suite, only after each is reviewed. Which permission mode BEST fits this phase?',
     options: [
       {
         id: 'A',
@@ -629,15 +629,15 @@ export const questions: Question[] = [
       },
       {
         id: 'C',
-        text: 'plan, where Claude explores and proposes, edits wait for approval, and other commands can still be approved.',
+        text: 'plan, where Claude explores and proposes, edits wait for approval, and shell commands are still reviewed.',
         correct: true,
-        why: 'Plan mode is built for explore-then-propose: file edits wait until the plan is approved. It is not a hard block, since a shell command run during planning can change files, so the architect should approve only read-only commands.',
+        why: 'Plan mode is built for explore-then-propose: file edits wait until the plan is approved, and shell commands go to the auto mode classifier where it is available, otherwise to a prompt. It is not a hard block, since a shell command run during planning can still change files.',
       },
       {
         id: 'D',
         text: 'dontAsk, so every action that would prompt is denied silently while Claude explores the code.',
         correct: false,
-        why: 'dontAsk denies every edit, but it also silently denies the test runs the architect wants to approve case by case.',
+        why: 'dontAsk denies every edit, but it also silently denies the test runs the architect wants reviewed and run.',
         trap: 'ignores-constraint',
       },
     ],
@@ -813,7 +813,7 @@ export const questions: Question[] = [
     ],
     takeaway: 'In the Agent SDK, route conditional, user-facing approvals through canUseTool (or hooks) in your own code, not prompts or model reviewers.',
     difficulty: 2,
-    refs: [`${CC}/agent-sdk/overview`],
+    refs: [`${CC}/agent-sdk/user-input`, `${CC}/agent-sdk/permissions`],
   },
   {
     id: 'd7-027',
@@ -822,7 +822,7 @@ export const questions: Question[] = [
     type: 'single',
     selectCount: 1,
     stem:
-      'At Kittiwake Software, developers on long refactors are worn down by permission prompts and some have started asking for bypassPermissions. The platform team wants fewer prompts while actions are still reviewed. The trading-desk group, whose laptops are covered by separate managed settings, must keep a human approving every action, and nobody may run bypassPermissions outside a container. Which plan BEST fits?',
+      'At Kittiwake Software, developers working in Manual mode on long refactors are worn down by permission prompts, and some have started asking for bypassPermissions. The platform team wants fewer prompts while actions are still reviewed. The trading-desk group, whose laptops are covered by separate managed settings, must keep a human approving every action. Managed settings already disable bypassPermissions on every laptop. Which plan BEST fits?',
     options: [
       {
         id: 'A',
@@ -832,7 +832,7 @@ export const questions: Question[] = [
       },
       {
         id: 'B',
-        text: 'Allow bypassPermissions for everyone on laptops, and tell the trading desk in onboarding not to use it.',
+        text: 'Lift the bypass lock for everyone on laptops, and tell the trading desk in onboarding not to use it.',
         correct: false,
         why: 'Bypass skips review entirely and belongs only in isolated environments; an onboarding instruction is not a control.',
         trap: 'over-privilege',
@@ -915,9 +915,9 @@ export const questions: Question[] = [
       },
       {
         id: 'B',
-        text: 'Enable the sandbox with filesystem access limited to the project and a network allowlist of the registry.',
+        text: 'Enable the sandbox with reads denied outside the project, a registry-only network allowlist and no unsandboxed retries.',
         correct: true,
-        why: 'The OS-level sandbox applies to Bash commands and every child process, so it holds even when scripts or injected instructions do something unexpected.',
+        why: 'The OS-level sandbox applies to Bash commands and every process they start, so it constrains postinstall scripts that rules and hooks never see; forbidding unsandboxed retries closes the escape an injected instruction could ask for.',
       },
       {
         id: 'C',

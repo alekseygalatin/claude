@@ -56,6 +56,6 @@ export const CCARP: ExamConfig = {
     'The real exam: 70 items (60 scored, 10 unscored and not identified), 120 minutes, pass at 720 on a 100–1000 scale.',
     'Questions are drawn by blueprint weight and in random order.',
     'The real exam is scenario-based multiple choice only, so mock exams use single-answer items. The bank\'s "Choose TWO" items are practice-only.',
-    'Pace yourself at about 1:35 per item, which leaves 10 minutes to revisit flagged items.',
+    'Pace yourself at about 1:34 per item, which leaves 10 minutes to revisit flagged items.',
   ],
 }

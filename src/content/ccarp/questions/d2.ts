@@ -14,15 +14,16 @@ const CHAIN = `${BP}#chain-complex-prompts`
 const LONGCTX = `${BP}#long-context-prompting`
 const STRUCTURED = `${DOCS}/build-with-claude/structured-outputs`
 const CACHING = `${DOCS}/build-with-claude/prompt-caching`
-const THINKING = `${DOCS}/build-with-claude/extended-thinking`
+const THINKING = `${DOCS}/build-with-claude/thinking/adaptive`
 const EFFORT = `${DOCS}/build-with-claude/effort`
+const EFFORT_MSG = `${DOCS}/build-with-claude/effort-per-message`
 const CTX_EDIT = `${DOCS}/build-with-claude/context-editing`
 const COMPACTION = `${DOCS}/build-with-claude/compaction`
 const MEMORY = `${DOCS}/agents-and-tools/tool-use/memory-tool`
 const SKILLS = `${DOCS}/agents-and-tools/agent-skills/overview`
-const SKILLS_ENG = 'https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills'
-const CTX_ENG = 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents'
-const AGENTS = 'https://www.anthropic.com/engineering/building-effective-agents'
+const SKILLS_ENG = 'https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills'
+const CTX_ENG = 'https://www.anthropic.com/research/effective-context-engineering-for-ai-agents'
+const AGENTS = 'https://www.anthropic.com/research/building-effective-agents'
 
 export const questions: Question[] = [
   // ───────────────────────── d2.1 Model Tier Selection ─────────────────────────
@@ -84,16 +85,16 @@ export const questions: Question[] = [
     skill: 'd2.1',
     type: 'single',
     selectCount: 1,
-    stem: "Lumen Analytics built a market-research agent: an orchestrator plans the work and spawns 6–10 subagents that each read dozens of web pages and return short structured summaries. Every agent runs on an Opus-class model. Monthly spend is three times the budget. Token logs show 85% of tokens are consumed by subagents reading and condensing pages; the orchestrator's planning and final synthesis are judged the most quality-sensitive steps by users. Which change BEST reduces cost while protecting quality?",
+    stem: "Lumen Analytics' contract-summary service still runs on an Opus-class model from two generations ago, picked because \"Opus is the top tier.\" Its per-token price is more than twice that of the current Sonnet-class model, and its retirement date has been announced. On the team's 800-contract eval, scored by reviewers against a fixed rubric, the current Sonnet-class model at default effort scores slightly higher with lower p95 latency, and the result holds across every contract type. Which decision is BEST supported?",
     options: [
-      { id: 'A', text: 'Move the orchestrator to a Haiku-class model, since it produces far fewer tokens than the subagents', correct: false, why: 'This targets the 15% of spend that carries the most quality-sensitive work, saving little money while degrading planning and synthesis.', trap: 'wrong-root-cause' },
-      { id: 'B', text: 'Collapse the design into a single Opus-class agent that reads every page itself', correct: false, why: 'One agent would still read the same pages on the most expensive tier and would bloat its own context with raw page content.', trap: 'context-overload' },
-      { id: 'C', text: 'Move the reading subagents to a Haiku-class model after an eval check; keep the orchestrator as is', correct: true, why: 'The read-and-condense work dominates spend and is the kind of bounded task smaller tiers handle well. Keeping the orchestrator strong protects the quality-sensitive steps.' },
-      { id: 'D', text: 'Lower max_tokens on all agents by half and accept some truncated summaries', correct: false, why: 'Input reading dominates the token profile, so halving output caps barely changes cost while truncation corrupts the summaries.', trap: 'wrong-root-cause' },
+      { id: 'A', text: 'Keep the older Opus-class model, since an Opus-class tier outranks any Sonnet-class tier whatever the generation', correct: false, why: 'Tier labels rank models within a generation, not across generations; the team\'s own eval shows the newer Sonnet-class model ahead, so this keeps paying more for less.', trap: 'unmeasured' },
+      { id: 'B', text: 'Move to the current Opus-class model so that the service stays on the top tier as the old model retires', correct: false, why: 'Nothing in the eval shows a need for more capability than the Sonnet-class model delivers; this pays top-tier prices to preserve a label.', trap: 'bigger-model' },
+      { id: 'C', text: 'Migrate to the current Sonnet-class model, which beats the retiring model on the eval at lower cost and latency', correct: true, why: 'The rubric-scored eval shows the newer Sonnet-class model ahead on quality, price and latency across contract types, and the old model is retiring anyway. Capability follows generation as well as tier, so the measured result decides.' },
+      { id: 'D', text: 'Route short contracts to the Sonnet-class model and keep the long contracts on the older Opus-class model', correct: false, why: 'The result holds across contract types, so a router adds complexity and keeps the service dependent on a model that is being retired.', trap: 'over-engineering' },
     ],
-    takeaway: 'Put the cheap tier where the token volume is and the strong tier where the judgment is; verify the swap with evals.',
+    takeaway: 'Tier names do not rank models across generations; choose by measured quality, cost and latency on your own eval.',
     difficulty: 2,
-    refs: [CHOOSING, CTX_ENG],
+    refs: [CHOOSING, MODELS],
   },
   {
     id: 'd2-005',
@@ -105,7 +106,7 @@ export const questions: Question[] = [
     options: [
       { id: 'A', text: 'Lower the self-reported confidence threshold to 0.5 so that far fewer invoices escalate', correct: false, why: 'Self-reported confidence is the uncalibrated signal causing the problem; moving the threshold changes the volume but not the quality of the decision, and lets wrong extractions through unmeasured.', trap: 'self-assessment' },
       { id: 'B', text: 'Add an Opus-class third tier for invoices that the Sonnet-class model also finds difficult', correct: false, why: 'A third sequential call makes the latency breach worse for the hardest invoices and does nothing about needless escalations.', trap: 'latency-mismatch' },
-      { id: 'C', text: 'Drop the cascade and send every invoice straight to the Sonnet-class model at its default effort', correct: false, why: 'This fixes latency but pays the higher tier on every invoice when the cheap tier is already right on most of them. At these prices a cascade stays cheaper until escalation nears 95%, so the escalation signal, not the cascade, is the defect.', trap: 'wrong-root-cause' },
+      { id: 'C', text: 'Drop the cascade and send every invoice straight to the Sonnet-class model at its default effort', correct: false, why: 'This fixes latency but pays the higher tier on every invoice when the cheap tier is already right on most of them. Because the cheap tier costs a small fraction per call, the cascade stays cheaper even at high escalation; the signal is the defect.', trap: 'wrong-root-cause' },
       { id: 'D', text: 'Escalate on failed validation checks instead of self-reported confidence, then re-measure escalation and p95', correct: true, why: 'The cheap tier is accurate but its confidence is uncalibrated. A deterministic signal (totals reconcile, required fields present) escalates only real failures, which cuts both escalations and the two-call latency while keeping the cost advantage.' },
     ],
     takeaway: 'A cascade is only as good as its escalation signal: use deterministic checks, not self-reported confidence, and judge it on latency and cost per completed task.',
@@ -226,7 +227,7 @@ export const questions: Question[] = [
     skill: 'd2.3',
     type: 'single',
     selectCount: 1,
-    stem: "Kestrel Freight extracts 22 fields from bills of lading into JSON that a downstream TMS ingests directly. The prompt describes the schema in prose and shows one example. About 2% of responses fail to parse (trailing commentary, missing required keys, a string where a number is expected), and each failure stops a shipment in the TMS queue. The team is on a current Claude model. Which technique MOST directly eliminates the parse failures?",
+    stem: "Kestrel Freight extracts 22 fields from bills of lading into JSON that a downstream TMS ingests directly. The prompt describes the schema in prose and shows one example. About 2% of responses fail to parse (trailing commentary, missing required keys, a string where a number is expected), and each failure stops a shipment in the TMS queue. The team uses Claude Sonnet 5.6. Which technique MOST directly eliminates the parse failures?",
     options: [
       { id: 'A', text: 'Use structured outputs with the bill-of-lading JSON schema so every response conforms to it', correct: true, why: 'The failure is format conformance that a downstream system depends on. Constraining the response to the schema enforces validity in the API rather than hoping the prompt is followed.' },
       { id: 'B', text: "Prefill the assistant turn with an opening brace so the model is forced to start with JSON", correct: false, why: 'Prefill is rejected on Claude 4.6 and later models, and on older models that still accept it, it only nudged the start of the output; it never guaranteed schema-valid keys and types.', trap: 'wrong-fact' },
@@ -581,7 +582,7 @@ export const questions: Question[] = [
     stem: "Ashgrove Bank is migrating a contract-analysis service from an older Claude model, where it set a fixed extended-thinking token budget, to a current model. The migration guide states that fixed thinking budgets are deprecated or rejected on the new model in favor of adaptive thinking guided by an effort setting. The team wants to keep quality at least equal while controlling spend. Which migration plan is BEST?",
     options: [
       { id: 'A', text: 'Keep sending the old fixed budget parameter and suppress any errors the API returns', correct: false, why: 'Suppressing errors on a rejected parameter means requests fail or silently change behavior; it is not a migration plan.', trap: 'hidden-failure' },
-      { id: 'B', text: 'Turn thinking off entirely on the new model, since newer models no longer need to reason first', correct: false, why: 'Contract analysis is reasoning-heavy, so removing thinking risks quality without evidence; on some current models (such as Opus 5.5) thinking cannot be disabled at all.', trap: 'unmeasured' },
+      { id: 'B', text: 'Turn thinking off entirely on the new model, since newer models no longer need to reason first', correct: false, why: 'Contract analysis is reasoning-heavy, so removing thinking risks quality without evidence; on some models (such as Claude Opus 5.6) thinking cannot be disabled at all.', trap: 'unmeasured' },
       { id: 'C', text: 'Set the maximum effort level permanently so quality can never fall below the old model\'s', correct: false, why: 'Maximum effort is the most expensive option and may add latency with no measured benefit; it ignores the spend constraint.', trap: 'ignores-constraint' },
       { id: 'D', text: 'Use adaptive thinking and compare effort levels on the eval set, keeping the lowest that holds quality', correct: true, why: 'Adaptive thinking with effort replaces the fixed budget. Sweeping effort levels against the eval finds the cheapest setting that preserves quality.' },
     ],
@@ -700,15 +701,15 @@ export const questions: Question[] = [
     skill: 'd2.6',
     type: 'single',
     selectCount: 1,
-    stem: "Mireille Legal's research agent keeps one long conversation per matter with a 70,000-token cached prefix. Most turns are quick lookups, but a few ask for deep analysis of conflicting precedents. An engineer proposes changing the top-level effort parameter on each request to match the turn, but a test showed cache reads dropping to zero after each change. The agent runs on a current Claude model. Which approach BEST meets both goals?",
+    stem: "Mireille Legal's research agent keeps one long conversation per matter with a 70,000-token cached prefix. Most turns are quick lookups, but a few ask for deep analysis of conflicting precedents. An engineer proposes changing the top-level effort parameter on each request to match the turn, but a test showed cache reads dropping to zero after each change. The agent runs on Claude Opus 5.6 through the Claude API. Which approach BEST meets both goals?",
     options: [
       { id: 'A', text: 'Pin the top-level effort at high for every turn, accepting the extra cost on the quick lookup turns', correct: false, why: 'This protects the cache but pays high-effort tokens and latency on the majority of turns that do not need it.', trap: 'ignores-constraint' },
       { id: 'B', text: 'Start a fresh conversation whenever the effort level changes so each one keeps its own stable cache', correct: false, why: 'A new conversation discards the matter history and pays a fresh cache write on the large prefix each time.', trap: 'context-overload' },
-      { id: 'C', text: 'Set effort on the individual message instead, which current models apply without breaking the cache', correct: true, why: 'On current models, a per-message effort setting preserves the prompt cache, unlike a change to the top-level setting, so each turn gets the depth it needs while the 70,000-token prefix stays cached.' },
+      { id: 'C', text: 'Carry each effort change in a mid-conversation system message, leaving the top-level effort unchanged', correct: true, why: 'Per-message effort (a beta feature on supported models, including Opus 5.6) sets the level for later turns without changing the top-level value, so the 70,000-token prefix stays cached while each turn gets the depth it needs.' },
       { id: 'D', text: 'Pin the top-level effort at low and tell users to rephrase deep questions as several smaller lookups', correct: false, why: 'This pushes the depth problem onto users and does not give the model the reasoning the hard turns need.', trap: 'misplaced-human' },
     ],
-    takeaway: 'Vary reasoning depth per message rather than per request when you need to keep a large cached prefix warm.',
+    takeaway: 'On models that support per-message effort, vary reasoning depth inside the conversation rather than at the top level to keep a large cached prefix warm.',
     difficulty: 3,
-    refs: [EFFORT, CACHING],
+    refs: [EFFORT_MSG, CACHING],
   },
 ]

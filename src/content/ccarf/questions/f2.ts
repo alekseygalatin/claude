@@ -771,7 +771,7 @@ export const questions: Question[] = [
     stem:
       'An engineer asks your agent to find every place the error string `PAYMENT_TOKEN_EXPIRED` is raised in a large monorepo. The agent runs Glob with the pattern `**/*PAYMENT_TOKEN_EXPIRED*`, gets no matches and reports that the string is not used anywhere. The engineer knows it is raised in several services. Which tool call should the agent have made?',
     options: [
-      { id: 'A', text: 'Grep for PAYMENT_TOKEN_EXPIRED across the repository, which searches file contents and returns the files and lines that contain it.', correct: true, why: 'Finding where a string appears is a content search, which is what Grep does.' },
+      { id: 'A', text: 'Grep for PAYMENT_TOKEN_EXPIRED across the repository, which searches file contents and lists every file, or line, that contains it.', correct: true, why: 'Finding where a string appears is a content search, which is what Grep does.' },
       { id: 'B', text: 'Glob with the broader pattern **/*.ts, which lists every TypeScript file so that the agent can find the ones that raise the error string.', correct: false, why: 'Glob matches file paths. Listing every file still does not search inside any of them.', trap: 'wrong-fact' },
       { id: 'C', text: 'Read each file under src/ in turn, which gives the agent the full contents of every file and so cannot miss any occurrence of the string.', correct: false, why: 'Reading every file is slow and floods the context, doing by hand what one Grep call does.', trap: 'context-overload' },
       { id: 'D', text: 'Glob with the pattern **/*payment*, which narrows the search to files whose names suggest that they deal with payment tokens.', correct: false, why: 'File names do not show where a string is raised, and many of the code paths live in files without "payment" in the name.', trap: 'wrong-fact' },
@@ -833,7 +833,7 @@ export const questions: Question[] = [
     options: [
       { id: 'A', text: 'Read every file under internal/ first, so that the full picture is in context before it starts tracing the request through the layers.', correct: false, why: 'Reading everything up front exhausts the context on mostly irrelevant code.', trap: 'context-overload' },
       { id: 'B', text: 'Glob for every *_handler.go file and Read all of them, then work out which of those handlers is the one that serves the refunds route.', correct: false, why: 'This is better than reading everything, but it still reads dozens of unrelated handlers before reaching the one that matters.', trap: 'context-overload' },
-      { id: 'C', text: 'Ask the engineer to paste in the files they think are relevant, so that the agent works only with the code that the engineer has chosen.', correct: false, why: 'The engineer is new to the codebase and does not know which files matter; finding them is the agent\'s job.', trap: 'ignores-constraint' },
+      { id: 'C', text: 'Ask the engineer to paste in the files they think are relevant, so that the agent works only with the code that the engineer has chosen.', correct: false, why: 'The engineer is new to the codebase and does not know which files matter; finding them is the agent\'s job.', trap: 'misplaced-human' },
       { id: 'D', text: 'Grep for the route string to find where it is registered, Read that handler, then follow its imports with further Reads as needed.', correct: true, why: 'Start from an entry point found with Grep, then follow the code path with targeted Reads, building understanding step by step.' },
     ],
     takeaway: 'Explore incrementally: Grep for entry points, then Read along imports, instead of reading everything up front.',
@@ -916,7 +916,7 @@ export const questions: Question[] = [
       { id: 'B', text: 'Glob for files matching **/*10.5555* under reports/, which picks out the files that include the DOI so they can be corrected.', correct: false, why: 'The DOI is inside the files, not in their names.', trap: 'wrong-fact' },
       { id: 'C', text: 'Read every file under reports/ and keep a list of those whose text contains the DOI, so that nothing in the folders is missed.', correct: false, why: 'Reading everything is slow and context-hungry when a content search does the same job in one call.', trap: 'context-overload' },
       { id: 'D', text: 'Glob for reports/**/draft-*.md to list only the drafts, leaving out the final reports, reviewer notes and exports.', correct: true, why: 'The drafts are identified by their path pattern, which is Glob\'s job.' },
-      { id: 'E', text: 'Grep for the DOI, with its dots escaped, limited to the draft files, to get the drafts that cite the paper and the lines.', correct: true, why: 'Finding a string inside files is Grep\'s job, and limiting it to drafts returns exactly the citations to fix.' },
+      { id: 'E', text: 'Grep for the DOI, with its dots escaped, limited to the draft files, to list the drafts that cite the paper and the matching lines.', correct: true, why: 'Finding a string inside files is Grep\'s job, and limiting it to drafts returns exactly the citations to fix.' },
     ],
     takeaway: 'Combine Glob (which files) with Grep (which contents) instead of reading everything.',
     difficulty: 2,

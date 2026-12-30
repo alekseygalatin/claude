@@ -4,7 +4,7 @@
 
 **Skills exercised:** Claude Code in CI/CD (f3.6), explicit review criteria (f4.1), multi-instance and multi-pass review (f4.6), task decomposition (f1.6).
 
-**Tested with:** Claude Code 2.1.x CLI, `jq` 1.7, Python 3.12 with `pytest` 8, `git` 2.4x, optional `gh` 2.x for posting. **Cost:** about 25 `claude -p` runs on a tiny repo, roughly US$1–3. Each run is bounded with `--max-turns`.
+**Tested with:** Claude Code 2.1.x CLI, `jq` 1.7, Python 3.12 with `pytest` 8, `git` 2.4x, optional `gh` 2.x for posting. **Cost:** about 60 `claude -p` runs on a tiny repo (each `review.sh` call is six runs: five files plus the integration pass), roughly US$3–8 depending on Claude Code's default model. Each run is bounded with `--max-turns`.
 
 ## Prerequisites
 
@@ -37,7 +37,7 @@ git add -A && git commit -qm "base"
 git checkout -qb feature/ledger-updates
 cat > ledger/money.py <<'EOF'
 def to_amount(text: str) -> int:
-    """Parse '12.34' into integer cents."""
+    """Parse a non-negative amount with at most two decimals, like '12.34', into integer cents."""
     dollars, _, cents = text.partition(".")
     return int(dollars) * 100 + int((cents + "00")[:2])
 EOF

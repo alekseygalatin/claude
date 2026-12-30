@@ -24,17 +24,19 @@ const REF = {
   mcpResources: `${MCP_SPEC}/server/resources`,
   mcpSecurity: 'https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices',
   mcpIntro: 'https://modelcontextprotocol.io/',
-  contextualRetrieval: 'https://www.anthropic.com/engineering/contextual-retrieval',
-  writingTools: 'https://www.anthropic.com/engineering/writing-tools-for-agents',
-  agentSkillsEng: 'https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills',
-  advancedToolUse: 'https://www.anthropic.com/engineering/advanced-tool-use',
-  codeExecMcp: 'https://www.anthropic.com/engineering/code-execution-with-mcp',
-  contextEng: 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents',
+  contextualRetrieval: 'https://www.anthropic.com/research/contextual-retrieval',
+  writingTools: 'https://www.anthropic.com/research/writing-tools-for-agents',
+  agentSkillsEng: 'https://www.anthropic.com/research/equipping-agents-for-the-real-world-with-agent-skills',
+  advancedToolUse: 'https://www.anthropic.com/research/advanced-tool-use',
+  codeExecMcp: 'https://www.anthropic.com/research/code-execution-with-mcp',
+  contextEng: 'https://www.anthropic.com/research/effective-context-engineering-for-ai-agents',
   ccMcp: 'https://code.claude.com/docs/en/mcp',
   ccMemory: 'https://code.claude.com/docs/en/memory',
   ccMonitoring: 'https://code.claude.com/docs/en/monitoring-usage',
-  ccIam: 'https://code.claude.com/docs/en/iam',
   ccPermissions: 'https://code.claude.com/docs/en/permissions',
+  sdkPermissions: 'https://code.claude.com/docs/en/agent-sdk/permissions',
+  citations: `${DOCS}/build-with-claude/citations`,
+  tsSdk: `${DOCS}/cli-sdks-libraries/sdks/typescript`,
 }
 
 export const questions: Question[] = [
@@ -110,7 +112,7 @@ export const questions: Question[] = [
     ],
     takeaway: 'Configure agent runtimes with only the tools and credentials the job needs; do not rely on prompts or partial blocks to restrict them.',
     difficulty: 1,
-    refs: [REF.ccIam, REF.ccPermissions],
+    refs: [REF.sdkPermissions, REF.ccPermissions],
   },
   {
     id: 'd3-005',
@@ -357,7 +359,7 @@ export const questions: Question[] = [
     type: 'single',
     selectCount: 1,
     stem:
-      "Veritas Records digitizes court filings and extracts structured metadata with Claude. Results are needed within 24 hours of intake. During the evening intake peak, the pipeline hits 429 errors on input tokens per minute and falls behind, although each individual request completes quickly. Finance also wants to lower per-document cost, and an engineer has asked whether simply adding API keys or more retries would be enough. Which change BEST relieves the binding constraint?",
+      "Veritas Records digitizes court filings and extracts structured metadata with Claude. Results are needed by the end of the next business day. During the evening intake peak, the pipeline hits 429 errors on input tokens per minute and falls behind, although each individual request completes quickly. Finance also wants to lower per-document cost, and an engineer has asked whether simply adding API keys or more retries would be enough. Which change BEST relieves the binding constraint?",
     options: [
       { id: 'A', text: 'Create several more API keys in the same organization and spread the evening requests across them.', correct: false, why: 'Rate limits are enforced at the organization level (and optionally per workspace), so extra keys in the same org do not add capacity.', trap: 'wrong-fact' },
       { id: 'B', text: 'Retry each 429 immediately in a tight loop until it succeeds, so that no document is ever dropped.', correct: false, why: 'Immediate retries amplify the overload and waste quota; they make the throughput problem worse.', trap: 'blind-retry' },
@@ -396,7 +398,7 @@ export const questions: Question[] = [
     options: [
       { id: 'A', text: 'Stream every response so that tokens are delivered incrementally and fewer tokens are billed per request.', correct: false, why: 'Streaming changes delivery, not the number of tokens billed.', trap: 'wrong-fact' },
       { id: 'B', text: 'Enable the premium fast output mode so that the job finishes earlier each week and uses less compute.', correct: false, why: 'Fast mode costs more per token and targets latency, which is not the binding constraint.', trap: 'latency-mismatch' },
-      { id: 'C', text: 'Run the weekly job through the Message Batches API, which is discounted for asynchronous work.', correct: true, why: 'Nobody waits on responses and batches complete within 24 hours, so batch pricing cuts cost while meeting the two-day deadline.' },
+      { id: 'C', text: 'Run the weekly job through the Message Batches API, which is discounted for asynchronous work.', correct: true, why: 'Nobody waits on responses, and most batches finish within an hour (processing ends at 24 hours), so batch pricing cuts cost while meeting the two-day deadline.' },
       { id: 'D', text: 'Move to the largest model so that fewer descriptions are rejected and need to be regenerated.', correct: false, why: 'Quality is already approved; a larger model increases cost.', trap: 'bigger-model' },
       { id: 'E', text: 'Cache the shared style-guide prefix so repeated requests read it at the reduced cached-input rate.', correct: true, why: 'A large identical prefix across many requests is the classic prompt-caching saving.' },
     ],
@@ -465,7 +467,7 @@ export const questions: Question[] = [
     type: 'single',
     selectCount: 1,
     stem:
-      "Haldane Securities generates long trade-reconciliation narratives for operations staff, who wait at their desks for each one. Traces show time to first token is under a second and streaming is already on, but generating about 3,000 output tokens takes 50 seconds. The output must stay identical in quality, so the team refuses to change the model or effort, and leadership has explicitly approved higher per-token cost to cut wait time. Which change BEST fits?",
+      "Haldane Securities generates long trade-reconciliation narratives for operations staff, who wait at their desks for each one. Traces show time to first token is under a second and streaming is already on, but generating about 3,000 output tokens takes 50 seconds. The output must stay identical in quality, so the team refuses to change the model or effort. Their model supports fast mode, and leadership has explicitly approved higher per-token cost to cut wait time. Which change BEST fits?",
     options: [
       { id: 'A', text: 'Enable prompt caching on the reconciliation prefix so each request is processed faster.', correct: false, why: 'Time to first token is already under a second; caching does not speed up output generation.', trap: 'wrong-root-cause' },
       { id: 'B', text: 'Enable the premium fast output mode for this route, on the same model and effort settings.', correct: true, why: 'Output generation is the bottleneck, quality must not change and cost is explicitly acceptable, so faster output on the same model fits every constraint.' },
@@ -730,7 +732,7 @@ export const questions: Question[] = [
     ],
     takeaway: 'Mixed query types call for hybrid retrieval plus reranking, and verification requirements call for citations.',
     difficulty: 3,
-    refs: [REF.contextualRetrieval],
+    refs: [REF.contextualRetrieval, REF.citations],
   },
 
   // ───────────────────────── d3.6 Connection Mechanism Selection ─────────────────────────
@@ -871,13 +873,13 @@ export const questions: Question[] = [
       "Osprey Labs' backend calls the Messages API and wants Claude to use two MCP servers: a vendor's public remote server that only offers tools, and an internal stdio server that runs beside the backend and also exposes MCP resources the agent must read. The team proposes listing both under the Messages API mcp_servers parameter. Which design BEST works with what the MCP connector supports?",
     options: [
       { id: 'A', text: 'List both servers under mcp_servers, since the connector supports every transport and MCP feature.', correct: false, why: 'The connector reaches only remote HTTP servers and currently supports only tool calls, so the stdio server and its resources are out of scope.', trap: 'wrong-fact' },
-      { id: 'B', text: 'Use the connector for the remote server and run an MCP client in the backend for the stdio server.', correct: true, why: 'The connector covers remote, tool-only servers; local stdio servers and resources need your own MCP client, with SDK helpers converting them to Claude API types.' },
+      { id: 'B', text: 'Use the connector for the remote server and run an MCP client in the backend for the stdio server.', correct: true, why: 'The connector covers remote servers and tool calls only; local stdio servers and resources need your own MCP client (the TypeScript SDK has helpers that convert MCP types to Claude API types).' },
       { id: 'C', text: 'Expose the stdio server on a public URL without auth so the connector can reach it like the vendor’s.', correct: false, why: 'Publishing an internal server without authorization creates needless exposure, and resources would still be unsupported.', trap: 'over-privilege' },
       { id: 'D', text: 'Rewrite both servers as direct custom tools in the backend and stop using MCP for either of them.', correct: false, why: 'Discards a maintained vendor server and reimplements work the connector and client helpers already handle.', trap: 'over-engineering' },
     ],
     takeaway: 'The MCP connector is for remote servers and tool calls only; local stdio servers, resources and prompts need your own MCP client.',
     difficulty: 2,
-    refs: [REF.mcpConnector],
+    refs: [REF.mcpConnector, REF.tsSdk],
   },
 
   // ───────────────────────── d3.7 Progressive Discovery vs. Monolithic Context Loading ─────────────────────────
@@ -927,7 +929,7 @@ export const questions: Question[] = [
       "Pinecrest Credit Union's loan-intake agent has eight tools whose definitions total about 3,000 tokens. Almost every conversation uses at least six of them, and evals show tool selection is accurate. An engineer proposes enabling tool search with deferred loading on all eight tools 'to follow best practice for context efficiency'. Latency matters because members use the agent during live branch appointments. What should the architect recommend?",
     options: [
       { id: 'A', text: 'Keep all eight tools loaded up front, since the set is small, almost always used and accurate.', correct: true, why: 'Progressive discovery pays off for large, rarely used catalogs; a small, always-used set should simply be loaded.' },
-      { id: 'B', text: 'Adopt the proposal and defer all eight tools so that no definitions load until they are needed.', correct: false, why: 'A request cannot defer every tool, and rediscovering tools used in almost every conversation adds search steps and latency to save only a few thousand tokens.', trap: 'over-engineering' },
+      { id: 'B', text: 'Adopt the proposal and defer all eight tools so that no definitions load until they are needed.', correct: false, why: 'Rediscovering tools used in almost every conversation adds search steps and latency to save only a few thousand tokens; tool search pays off for large, sparsely used catalogs.', trap: 'over-engineering' },
       { id: 'C', text: 'Defer the four least-used tools and keep the four most-used tools loaded as a compromise.', correct: false, why: 'Still adds discovery overhead for tools used in nearly every conversation, with negligible token savings.', trap: 'over-engineering' },
       { id: 'D', text: 'Merge the eight tools into a single multipurpose tool so that only one definition is loaded.', correct: false, why: 'A catch-all tool makes correct use harder and weakens least privilege, fixing a problem that does not exist.', trap: 'wrong-root-cause' },
     ],
@@ -979,7 +981,7 @@ export const questions: Question[] = [
     type: 'single',
     selectCount: 1,
     stem:
-      "Summit Retail's analytics agent answers questions like 'which stores had declining weekend sales for three consecutive months?'. It calls a sales tool that returns up to 10,000 rows per call, all of which land in Claude's context before it filters them, so a single question can consume hundreds of thousands of tokens. The team must keep the existing sales tool unchanged. Which approach BEST reduces context consumption?",
+      "Summit Retail's analytics agent answers questions like 'which stores had declining weekend sales for three consecutive months?'. It calls a sales tool that returns up to 10,000 rows per call, all of which land in Claude's context before it filters them, so a single question can consume hundreds of thousands of tokens. The team cannot change the sales tool's backend or its parameters. Which approach BEST reduces context consumption?",
     options: [
       { id: 'A', text: 'Move to the largest context window available so that the full result sets fit without truncation.', correct: false, why: 'Treats the symptom; tokens, cost and latency stay high.', trap: 'bigger-model' },
       { id: 'B', text: 'Use context editing to clear old tool results from earlier turns once each question is answered.', correct: false, why: 'The large result still enters context during the question; clearing afterwards does not prevent it.', trap: 'context-overload' },

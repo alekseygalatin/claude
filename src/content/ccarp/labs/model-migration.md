@@ -4,7 +4,7 @@
 
 **Skills exercised:** model version migration (d4.7), experimental design for configuration comparison (d4.3), architecture decision records (d6.1).
 
-**Tested with:** Python 3.12, `anthropic` 2.x. Model IDs, prices and per-model parameter rules change; check the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) and the candidate's migration notes before you run. **Cost:** 100 short calls (10 cases × 5 runs × 2 models), well under US$1 on Sonnet-class models.
+**Tested with:** Python 3.12, `anthropic` 2.x. Model IDs, prices and per-model parameter rules change; check the [models overview](https://platform.claude.com/docs/en/models/overview) and the candidate's migration notes before you run. **Cost:** 100 short calls (10 cases × 5 runs × 2 models), well under US$1 on Sonnet-class models.
 
 ## Prerequisites
 

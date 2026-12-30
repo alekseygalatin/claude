@@ -12,7 +12,7 @@
 - `ANTHROPIC_API_KEY` set
 - Three sample invoice texts (provided below)
 
-> Note on "forced tool use": on Claude Opus 5.5 and Claude Sonnet 5.5, `tool_choice` of type `any` or `tool` returns a 400. Use structured outputs (`output_config.format`) or a tool with `strict: true` and `tool_choice: auto`. This lab uses structured outputs.
+> Note on "forced tool use": on Claude Opus 5.5/5.6, Claude Sonnet 5.5/5.6 and Claude Fable 5.1/5.2, `tool_choice` of type `any` or `tool` returns a 400. Use structured outputs (`output_config.format`) or a tool with `strict: true` and `tool_choice: auto`. This lab uses structured outputs.
 
 ## Steps
 
@@ -183,11 +183,11 @@ if __name__ == "__main__":
 
 Run each sample 5 times and record: first-attempt pass rate, final pass rate, and how many end in escalation (and why). The `wrong_total` invoice is genuinely inconsistent (10 × 99 = 990, not 900). The correct behaviour is **escalation on the first attempt**, with the printed values 10, 99.00 and 900.00 intact.
 
-Then break it on purpose: change `SYSTEM` back to "If a value is ambiguous, choose the reading that makes line items sum to the total" and move `totals_mismatch` into the retry loop. Run `wrong_total` again. You'll likely see the model rewrite a printed number (for example `unit_price: 90.0`) so validation passes and the run prints OK. The grounding check catches some of these, but only if the changed value doesn't happen to appear elsewhere in the document. That's why source inconsistencies must escalate rather than retry.
+Then break it on purpose: change `SYSTEM` to "If a value is ambiguous, choose the reading that makes line items sum to the total" and move `totals_mismatch` into the retry loop. Run `wrong_total` again. You'll likely see the model rewrite a printed number (for example `unit_price: 90.0`) to make the totals check pass. On this tiny invoice the grounding check flags the rewrite (90 isn't printed anywhere), so the run burns its retries and escalates late. Now also comment out the `ungrounded_numbers` call: the fabricated price passes and the run prints OK. And grounding is only a partial net: it misses a rewrite whose new value happens to appear elsewhere in the document, which is common on real invoices full of amounts, dates and codes. That's why source inconsistencies must escalate rather than retry.
 
 ## What to observe
 
-- Every response parses: structured outputs remove JSON syntax and missing-field errors entirely.
+- Responses parse: structured outputs remove JSON syntax and missing-field errors in practice. (In rare cases output can still miss the schema; on models later than Claude 5.5 that response ends with `stop_reason: "schema_enforcement_failed"`, which `call()` already routes to escalation.)
 - Schema-valid is not the same as correct: the grounding and totals checks catch errors the schema cannot express.
 - Specific error feedback ("invoice_date: Input should be a valid date") converges faster than "try again".
 - Retries are for extraction mistakes. A document that contradicts itself goes to a human; asking the model to "correct" it invites a fabricated number.

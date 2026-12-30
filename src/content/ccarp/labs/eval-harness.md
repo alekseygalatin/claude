@@ -4,7 +4,7 @@
 
 **Skills exercised:** deriving evals from business processes (d4.2), experimental design with repeated runs (d4.3), LLM-as-judge design and bias (d4.6).
 
-**Tested with:** Python 3.12, `anthropic` 2.x, Claude Opus 5.5 (system under test) and Sonnet 5.5 (judge). Model IDs and prices change; check the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview) before you run.
+**Tested with:** Python 3.12, `anthropic` 2.x, Claude Opus 5.5 (system under test) and Sonnet 5.5 (judge). Model IDs and prices change; check the [models overview](https://platform.claude.com/docs/en/models/overview) before you run.
 
 ## Prerequisites
 

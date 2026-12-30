@@ -190,7 +190,8 @@ def run(mode: str):
     messages = [{"role": "user", "content": TASK}]
     tin = tout = peak = cleared = 0
     for turn in range(30):
-        kwargs = dict(model=MODEL, max_tokens=4000, output_config={"effort": "low"},
+        # max_tokens also caps the compaction summary; a low cap can truncate it without an error.
+        kwargs = dict(model=MODEL, max_tokens=16000, output_config={"effort": "low"},
                       tools=[TOOL], messages=messages)
         if cfg["context_management"]:
             kwargs.update(betas=cfg["betas"], context_management=cfg["context_management"])

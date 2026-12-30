@@ -2,7 +2,7 @@ import type { Question } from '../../types'
 
 const SUCCESS = 'https://platform.claude.com/docs/en/test-and-evaluate/develop-tests'
 const TESTS = 'https://platform.claude.com/docs/en/test-and-evaluate/develop-tests'
-const EVALS_AGENTS = 'https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents'
+const EVALS_AGENTS = 'https://www.anthropic.com/research/demystifying-evals-for-ai-agents'
 const CACHE = 'https://platform.claude.com/docs/en/build-with-claude/prompt-caching'
 const BATCH = 'https://platform.claude.com/docs/en/build-with-claude/batch-processing'
 const STREAM = 'https://platform.claude.com/docs/en/build-with-claude/streaming'
@@ -10,12 +10,13 @@ const LATENCY = 'https://platform.claude.com/docs/en/test-and-evaluate/strengthe
 const STOP = 'https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons'
 const EFFORT = 'https://platform.claude.com/docs/en/build-with-claude/effort'
 const TOOLS = 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview'
-const MODELS = 'https://platform.claude.com/docs/en/about-claude/models/overview'
+const MODELS = 'https://platform.claude.com/docs/en/models/overview'
+const MODEL_IDS = 'https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions'
 const CHOOSE = 'https://platform.claude.com/docs/en/about-claude/models/choosing-a-model'
 const DEPRECATIONS = 'https://platform.claude.com/docs/en/about-claude/model-deprecations'
 const PROMPTING = 'https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices'
 const PRICING = 'https://platform.claude.com/docs/en/about-claude/pricing'
-const AGENTS = 'https://www.anthropic.com/engineering/building-effective-agents'
+const AGENTS = 'https://www.anthropic.com/research/building-effective-agents'
 
 export const questions: Question[] = [
   // ───────────────────────── d4.1 Evaluation Coverage Gaps ─────────────────────────
@@ -112,11 +113,11 @@ export const questions: Question[] = [
     skill: 'd4.1',
     type: 'single',
     selectCount: 1,
-    stem: 'Clausewise uses Claude to extract termination and renewal clauses from customer contracts. Every contract in the 150-item eval set is under 10 pages, and extraction recall is 97%. In production, contracts run up to 300 pages, and attorneys report that clauses buried in the middle of long agreements are often missed. The team has two weeks before a large client onboards. Which gap in the evaluation does this MOST directly reveal?',
+    stem: 'Clausewise uses Claude to extract termination and renewal clauses from customer contracts. Every contract in the 150-item eval set is under 10 pages, and extraction recall is 97%. In production, contracts run up to 300 pages, and attorneys report that clauses buried in the middle of long agreements are often missed. The team has two weeks before a large client onboards. Which change to the evaluation BEST addresses what the attorneys report?',
     options: [
-      { id: 'A', text: 'The eval set is too small to estimate recall precisely, so the 97% figure has a wide confidence interval.', correct: false, why: 'Sample size matters, but the failure is systematic on long documents, which the set does not contain at all.', trap: 'wrong-root-cause' },
-      { id: 'B', text: 'The grader is biased toward short outputs, so it overrates extractions from short contracts and should be replaced.', correct: false, why: 'No evidence points at the grader; the inputs that fail simply never appear in the set.', trap: 'wrong-root-cause' },
-      { id: 'C', text: 'The eval grades extractions by exact string match, so it should use an LLM judge that accepts paraphrased clauses.', correct: false, why: 'Grader strictness is not what failed: attorneys report clauses that were missed entirely, on inputs the set never contains.', trap: 'wrong-root-cause' },
+      { id: 'A', text: 'Add more short contracts to the set so the 97% recall figure has a narrower confidence interval.', correct: false, why: 'Sample size matters, but more short contracts still contain no long documents, which is where the failure is systematic.', trap: 'wrong-root-cause' },
+      { id: 'B', text: 'Replace the grader, which may be biased toward short outputs and so overrate extractions from short contracts.', correct: false, why: 'No evidence points at the grader; the inputs that fail simply never appear in the set.', trap: 'wrong-root-cause' },
+      { id: 'C', text: 'Switch the grader from exact string matching to an LLM judge that accepts paraphrased clauses.', correct: false, why: 'Grader strictness is not what failed: attorneys report clauses that were missed entirely, on inputs the set never contains.', trap: 'wrong-root-cause' },
       { id: 'D', text: 'Add long contracts with target clauses at the start, middle and end, and track recall by length and position.', correct: true, why: 'Long inputs are a classic coverage gap. Placing clauses at the start, middle and end measures exactly the reported failure.' },
     ],
     takeaway: 'Evals must include inputs as long as production inputs, with key content at varied positions.',
@@ -348,7 +349,7 @@ export const questions: Question[] = [
       { id: 'A', text: 'Filter retrieval on effective date or remove superseded documents, then add leave questions to the eval.', correct: true, why: 'Traces locate the failure in retrieval, so the fix belongs there; adding eval cases confirms it and prevents regressions.' },
       { id: 'B', text: 'Move to a larger model tier, because a more capable model will recognize that the retrieved policy text is outdated.', correct: false, why: 'The model is faithfully using what it was given. A bigger model costs more and still sees the stale chunks.', trap: 'bigger-model' },
       { id: 'C', text: 'Add a system-prompt instruction telling Claude to always prefer the most recent policy version when answering.', correct: false, why: 'The 2025 revision is not in the retrieved context, so the instruction has nothing to prefer; it does not fix retrieval.', trap: 'prompt-only' },
-      { id: 'D', text: 'Re-embed the policy library with a larger embedding model so semantic search ranks policy text more accurately.', correct: false, why: 'The 2022 and 2025 policies are nearly identical in wording, so better embeddings would still retrieve the superseded version; it must be filtered out or removed.', trap: 'bigger-model' },
+      { id: 'D', text: 'Re-embed the policy library with a larger embedding model so semantic search ranks policy text more accurately.', correct: false, why: 'Ranking quality is not the problem: the 2022 policy is genuinely relevant to leave questions, so better embeddings would still surface it. Superseded versions must be filtered out or removed.', trap: 'bigger-model' },
     ],
     takeaway: 'When traces show wrong context retrieved, fix retrieval; the model cannot use what it never sees.',
     difficulty: 2,
@@ -449,10 +450,10 @@ export const questions: Question[] = [
     skill: 'd4.5',
     type: 'single',
     selectCount: 1,
-    stem: 'Pelican Airlines classifies about 200,000 customer-feedback messages each night for an analytics dashboard that analysts open the following afternoon. The job currently sends synchronous Messages API requests with high concurrency and frequently hits rate limits. Finance has asked for a 40% cut in this workload’s cost without changing the model or prompt, which have passed the eval. Which change BEST meets the requirement?',
+    stem: 'Pelican Airlines classifies about 200,000 customer-feedback messages each night for an analytics dashboard that analysts open the following afternoon. Each request is a two-sentence instruction plus one short message, and the job sends synchronous Messages API requests with high concurrency, often hitting rate limits. Finance has asked for a 40% cut in this workload’s cost without changing the model or prompt, which have passed the eval. Which change BEST meets the requirement?',
     options: [
       { id: 'A', text: 'Submit the nightly messages through the Message Batches API and collect the results when processing ends.', correct: true, why: 'Batches process asynchronously at a 50% discount and suit non-urgent work, meeting the cost target without touching the validated model or prompt. At 100,000 requests (or 256 MB) per batch, the nightly run needs at least two batches; most finish within an hour, and requests not processed within 24 hours expire unbilled.' },
-      { id: 'B', text: 'Cache the shared classification instructions with prompt caching and keep the synchronous job as it is.', correct: false, why: 'Caching only discounts the repeated prefix of short classification requests, so it is unlikely to reach 40% on its own, and the rate-limit pressure remains.', trap: 'ignores-constraint' },
+      { id: 'B', text: 'Cache the shared classification instructions with prompt caching and keep the synchronous job as it is.', correct: false, why: 'The shared instructions are only two sentences, below the minimum cacheable prompt length, so caching would save almost nothing; the repeated prefix is too small to carry a 40% cut.', trap: 'ignores-constraint' },
       { id: 'C', text: 'Request a higher rate limit and raise concurrency further so the synchronous job finishes before analysts arrive.', correct: false, why: 'This may speed the job up, but per-token price is unchanged, so it does not deliver the cost reduction.', trap: 'latency-mismatch' },
       { id: 'D', text: 'Switch the classifier to a cheaper model tier and re-run the eval afterward to confirm quality held up.', correct: false, why: 'The requirement says not to change the model, and batching achieves the saving without new quality risk.', trap: 'ignores-constraint' },
     ],
@@ -664,11 +665,11 @@ export const questions: Question[] = [
       { id: 'A', text: 'Add automatic retries to the parser so that any malformed response is re-requested from the model until it parses successfully.', correct: false, why: 'Retries compensate for symptoms and add cost; the behavior can still change without warning.', trap: 'blind-retry' },
       { id: 'B', text: 'Add a prompt instruction requiring the model to always use exactly the same output format as before.', correct: false, why: 'A prompt rule cannot stop the underlying model from being swapped; it only hopes to mask the effect.', trap: 'prompt-only' },
       { id: 'C', text: 'Pin the exact versioned model ID in configuration, and adopt new versions deliberately after regression evals pass.', correct: true, why: 'Pinning removes surprise model swaps, and upgrades become controlled releases gated by evals. Keep the parse-failure alert as a backstop.' },
-      { id: 'D', text: 'Set up monitoring that alerts when the parse failure rate exceeds 1% so the team can react quickly.', correct: false, why: 'Monitoring is detective and does not prevent the unplanned change; keep it as a backstop alongside pinning, since serving infrastructure can still shift behavior slightly on a fixed ID.', trap: 'after-the-fact' },
+      { id: 'D', text: 'Set up monitoring that alerts when the parse failure rate exceeds 1% so the team can react quickly.', correct: false, why: 'Monitoring is detective and does not prevent the unplanned change; it belongs alongside pinning as a backstop, not in place of it.', trap: 'after-the-fact' },
     ],
     takeaway: 'Pin exact model versions in production and upgrade deliberately behind regression evals.',
     difficulty: 1,
-    refs: [MODELS],
+    refs: [MODEL_IDS, MODELS],
   },
   {
     id: 'd4-038',

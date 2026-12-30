@@ -1,8 +1,8 @@
 import type { Question } from '../../types'
 
-const BEA = 'https://www.anthropic.com/engineering/building-effective-agents'
-const MARS = 'https://www.anthropic.com/engineering/multi-agent-research-system'
-const CTX = 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents'
+const BEA = 'https://www.anthropic.com/research/building-effective-agents'
+const MARS = 'https://www.anthropic.com/research/multi-agent-research-system'
+const CTX = 'https://www.anthropic.com/research/effective-context-engineering-for-ai-agents'
 const TOOL_USE = 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview'
 const BATCH = 'https://platform.claude.com/docs/en/build-with-claude/batch-processing'
 const BEDROCK = 'https://platform.claude.com/docs/en/build-with-claude/claude-in-amazon-bedrock'
@@ -14,8 +14,7 @@ const MANAGED_MULTI = 'https://platform.claude.com/docs/en/managed-agents/multia
 const AGENT_SDK = 'https://code.claude.com/docs/en/agent-sdk/overview'
 const HEADLESS = 'https://code.claude.com/docs/en/headless'
 const CC = 'https://code.claude.com/docs/en/overview'
-const MODELS = 'https://platform.claude.com/docs/en/about-claude/models/overview'
-const EFFORT = 'https://platform.claude.com/docs/en/build-with-claude/effort'
+const MODELS = 'https://platform.claude.com/docs/en/models/overview'
 
 export const questions: Question[] = [
   // ───────────────────────── d1.1 Task Delegation Between Claude and Humans ─────────────────────────
@@ -320,16 +319,16 @@ export const questions: Question[] = [
     type: "single",
     selectCount: 1,
     stem:
-      "Thornbury Reinsurance runs a treaty-analysis pipeline: retrieval pulls the relevant treaty clauses, a Sonnet-class model compares them with loss scenarios, and an analyst reviews every output. About 40 treaties are analyzed a week, and each wrong comparison costs hours of analyst rework. A review of 90 failed cases found that retrieval returned the right clauses every time, outputs matched the schema, and the prompt was followed; every error was in multi-step reasoning across nested exclusions. A month of prompt revisions has not moved the eval score. Which change BEST targets the failing stage?",
+      "Thornbury Reinsurance runs a three-stage treaty pipeline: retrieval pulls the relevant clauses, a Haiku-class step extracts every exclusion into a structured list, and a Sonnet-class step compares that list with loss scenarios for analyst review. About 40 treaties are analyzed a week, and each wrong comparison costs hours of analyst rework. In 90 failed cases, traces show retrieval returned the right clauses and the comparison reasoned correctly from the list it received, but the extracted list had flattened or dropped nested exclusions. Two months of extraction-prompt revisions have not moved that step's eval score. Which change BEST targets the failing stage?",
     options: [
-      { id: "A", text: "Add a reranker and hybrid keyword search so the model receives the most relevant treaty clauses in a better order.", correct: false, why: "Traces show retrieval already returns the right clauses; reordering them does not fix reasoning over nested exclusions.", trap: "wrong-root-cause" },
-      { id: "B", text: "Add a second Sonnet-class call that reviews each comparison and requests a revision whenever it spots an error.", correct: false, why: "A reviewer at the same tier tends to miss the same multi-step reasoning errors, and it doubles cost without a measured gain.", trap: "self-assessment" },
-      { id: "C", text: "Split each treaty into per-section chunks and compare every chunk with the loss scenarios in a separate call.", correct: false, why: "The errors come from exclusions that reference each other across sections; chunking severs exactly those links.", trap: "context-overload" },
-      { id: "D", text: "Evaluate an Opus-class model at higher effort on the same failing cases, and adopt it if the eval improves.", correct: true, why: "Traces rule out retrieval, output handling and prompt adherence, volume is low and errors are costly, so model capability is the measured bottleneck; testing a stronger tier on the same eval is the evidence-based fix." },
+      { id: "A", text: "Add a reranker and hybrid keyword search so the extraction step receives the relevant clauses in a better order.", correct: false, why: "Traces show retrieval already returns the right clauses; reordering them does not change how the extraction step handles nested exclusions.", trap: "wrong-root-cause" },
+      { id: "B", text: "Move both the extraction and the comparison steps to an Opus-class model at high effort for maximum capability.", correct: false, why: "Only extraction is failing; upgrading the comparison step as well adds cost on a stage the traces show is working.", trap: "wrong-scope" },
+      { id: "C", text: "Add a Sonnet-class review call that checks each comparison against the extracted list and requests revisions.", correct: false, why: "The reviewer checks the comparison against the same flawed list, so it audits the stage that works and cannot restore dropped exclusions.", trap: "wrong-root-cause" },
+      { id: "D", text: "Evaluate a stronger model for the extraction step alone on the failing cases, adopting it if that step improves.", correct: true, why: "Traces isolate the failure to extraction, prompt revisions there have stalled, and errors are costly at low volume, so testing a stronger tier on that one stage is the measured, targeted fix." },
     ],
-    takeaway: "When traces rule out retrieval, prompt and output handling and each case is valuable, a stronger model is the right, measured fix.",
+    takeaway: "Use traces to isolate the failing stage and fix only that stage; once its prompt work has stalled, a stronger model there is a legitimate, measured fix.",
     difficulty: 3,
-    refs: [MODELS, EFFORT],
+    refs: [MODELS, BEA],
   },
 
   // ───────────────────────── d1.3 Architectural Pattern Selection ─────────────────────────
@@ -806,7 +805,7 @@ export const questions: Question[] = [
     options: [
       { id: "A", text: "The Claude API directly from Anthropic, because first-party access offers new features before the cloud platforms.", correct: false, why: "Feature lead time does not matter for standard features, and a new vendor contract is blocked by procurement.", trap: "ignores-constraint" },
       { id: "B", text: "Claude in Amazon Bedrock, using IAM for access and billing through the existing AWS account and commitment.", correct: true, why: "Bedrock fits the binding constraints: no new vendor contract, existing AWS identity and networking, and spend against the commitment." },
-      { id: "C", text: "Claude Platform on AWS, which offers IAM access and AWS Marketplace billing with the full first-party feature set.", correct: false, why: "Claude Platform on AWS is operated by Anthropic, which is the data processor for inference, so it fails the requirement that AWS operates inference under existing AWS terms.", trap: "ignores-constraint" },
+      { id: "C", text: "Claude Platform on AWS, which offers IAM access, AWS Marketplace billing and first-party features, typically same-day.", correct: false, why: "Claude Platform on AWS is operated by Anthropic, which is the data processor for inference, so it fails the requirement that AWS operates inference under existing AWS terms.", trap: "ignores-constraint" },
       { id: "D", text: "Claude Models on Google Cloud (Anthropic managed), which exposes the full Claude API through a cloud marketplace.", correct: false, why: "This adds a new cloud relationship and identity system and ignores the AWS commitment and the AWS-operated inference requirement.", trap: "ignores-constraint" },
     ],
     takeaway: "When features are standard, procurement, identity and existing cloud commitments usually decide the deployment surface.",

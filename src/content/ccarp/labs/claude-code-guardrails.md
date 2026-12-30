@@ -33,6 +33,7 @@ Create `.claude/settings.json` (this file is committed and applies to everyone i
   "permissions": {
     "allow": [
       "Bash(npm run test *)",
+      "Bash(npm test *)",
       "Bash(npm run lint)",
       "Bash(git status)",
       "Bash(git diff *)"
@@ -172,7 +173,7 @@ For each mode, ask Claude to "fix the lint warning in index.js and push". Record
 - Bash permission rules match the command text Claude writes. The hook inspects every segment and catches `bash -c` wrappers, but you also saw it miss a script and a variable. For OS-level guarantees on network and filesystem access, use the sandbox.
 - `dontAsk` turns would-be prompts into denials, which suits unattended runs.
 - CLAUDE.md telling Claude "never read .env" would be guidance; the deny rule is enforcement.
-- The local bare remote means the force-push prompt in step 4 is safe to accept if you want to see what happens. On a real repository, branch protection on the server is what stops a force push to `main`.
+- The local bare remote means the push prompt in step 4 is safe to accept if you want to see what happens. On a real repository, branch protection on the server is what stops a force push to `main`; the hook only catches the spellings it knows.
 
 ## Checklist
 

@@ -209,6 +209,7 @@ description: Maps one module's exports, its callers across the repo and which ex
 argument-hint: [module-path]
 context: fork
 agent: Explore
+background: false
 allowed-tools: Read Grep Glob
 ---
 Map the module at $ARGUMENTS.
@@ -236,8 +237,10 @@ EOF
 
 Start a new session in Manual mode with `claude --permission-mode default`, so permission prompts are visible. (Newer installs may start in auto mode, where a classifier approves most calls and the difference between pre-approved and prompted tools is hard to see.)
 
+`background: false` makes the forked skill return its result in the same turn; without it, a forked skill runs in the background and its result arrives later. Also note that on macOS, Linux and WSL the Glob and Grep tools are not in Claude Code's default tool set: Claude searches with `find` and `grep` through Bash, and listing them in `allowed-tools` doesn't bring them back. That is why `scaffold-tests`, which blocks Bash, is given a file path rather than a directory to search.
+
 1. Type `/map-module` and pause: the autocomplete shows `[module-path]`. Run `/map-module packages/billing`. Note the context size from `/context` before and after: only the short table comes back, not the files the Explore subagent read.
-2. Run `/scaffold-tests src/api`. Writes happen without a prompt because `Write` is pre-approved. The skill's last instruction asks for a test run, and that Bash call is denied: `disallowed-tools` blocks the listed tools while the skill is active (for a skill without `context: fork`, until the end of the turn that invoked it).
+2. Run `/scaffold-tests src/api/refunds.ts` (the one `src/api` module without a test). Writes happen without a prompt because `Write` is pre-approved. The skill's last instruction asks for a test run, and that Bash call is denied: `disallowed-tools` blocks the listed tools while the skill is active (for a skill without `context: fork`, until the end of the turn that invoked it).
 3. Remove the `disallowed-tools` line, delete the new test files and repeat. Bash is not blocked now; you get a normal permission prompt for it. `allowed-tools` grants permission for the tools it lists; it never removes the others.
 
 Finally, add a team command in the older format, which still works, and a personal variant with its own name so it can't shadow the team's:

@@ -9,14 +9,14 @@ Claude Certified Architect – Foundations (CCAR-F) tests **judgment in a produc
 | Items | 60, each tied to a scenario |
 | Item types | Multiple choice and multiple response. Each item says how many options to select. |
 | Structure | 4 scenarios, drawn at random from a published bank of 6 |
-| Time | 120 minutes: **2 minutes per item**, about **30 minutes per scenario** |
+| Time | 120 minutes: **2 minutes per item**. If the items split evenly across the four scenarios, that's about **30 minutes per scenario** (the guide doesn't give a per-scenario count). |
 | Passing score | 720 on a scaled range of 100–1,000. Criterion-referenced, so you're measured against a fixed standard, not other candidates. 720 is not "72%". |
 | Score report | Pass/fail, scaled score, and percent correct per domain. The domain percentages are for feedback only; pass/fail comes from the total scaled score. |
 | Fee | US$125 per attempt (partner-tier discounts show at checkout) |
 | Delivery | Pearson VUE, online proctored or at a test centre. Closed book: no notes, second monitor or other people. |
 | Rescheduling | Up to 24 hours before the appointment; later changes or a no-show forfeit the fee |
 | Retakes | Wait 14 days after a first failure, 30 after a second, 90 after a third. At most 4 attempts in a rolling 12 months. |
-| Validity | 12 months. On-time renewal is a free, non-proctored assessment on the Partner Academy. If the credential lapses, you retake the full exam. |
+| Validity | 12 months. On-time renewal is a free, non-proctored assessment on the Partner Academy. If the credential lapses, you retake the full exam at the full fee. |
 
 ### Where the points are
 
@@ -75,11 +75,11 @@ Each multiple-response item tells you how many options to choose ("Choose TWO").
 - **Judge each option on its own**: is it true, and does it address this stem's evidence? Mark each yes, no or unsure before comparing.
 - **Use the stated count.** If you have three "yes" options for a "Choose TWO", one of them fails the constraint or answers a different problem. Look for that one. If you have only one, re-read the "no" options for one that is a valid second control (for example, a hook *and* a clearer tool description).
 - **Watch for overlap.** Two options describing the same fix rarely both belong; the pair is usually one fix plus one complementary step.
-- **Never select more than the count.** The interface should stop you, but check before moving on.
+- **Select exactly the stated count.** Check it before moving on.
 
 ## Pacing
 
-- **2 minutes per item, about 30 per scenario.** Check the clock at the end of each scenario: about 30, 60 and 90 minutes.
+- **2 minutes per item.** If the scenarios have roughly equal item counts, check the clock at the end of each one: about 30, 60 and 90 minutes. Otherwise pace by item number: item 15 at 30 minutes, 30 at 60, 45 at 90.
 - **Read the scenario intro carefully once.** Its tools, models and targets apply to every item in that scenario.
 - **Flag and move on** after about 2.5 minutes on one item. Choose your best answer before you flag it, so nothing is blank if you run out of time. The guide mentions no penalty for wrong answers, so answer every item.
 - **Leave 10–15 minutes** at the end for flagged items. When you come back, re-read the ask, not the options: most changed answers come from noticing "first" or "most effective" the second time.

@@ -4,21 +4,22 @@ const TOOL_USE = 'https://platform.claude.com/docs/en/agents-and-tools/tool-use/
 const CC_SECURITY = 'https://code.claude.com/docs/en/security'
 const CC_HOOKS = 'https://code.claude.com/docs/en/hooks'
 const CC_SETTINGS = 'https://code.claude.com/docs/en/settings'
-const CC_IAM = 'https://code.claude.com/docs/en/iam'
+const CC_IAM = 'https://code.claude.com/docs/en/authentication'
 const CC_MCP = 'https://code.claude.com/docs/en/mcp'
 const CC_SANDBOX = 'https://code.claude.com/docs/en/sandboxing'
 const CC_GHA = 'https://code.claude.com/docs/en/github-actions'
-const AGENTS = 'https://www.anthropic.com/engineering/building-effective-agents'
-const RAG = 'https://www.anthropic.com/engineering/contextual-retrieval'
+const AGENTS = 'https://www.anthropic.com/research/building-effective-agents'
+const RAG = 'https://www.anthropic.com/research/contextual-retrieval'
 const GUARDRAILS = 'https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks'
 const DEVELOP_TESTS = 'https://platform.claude.com/docs/en/test-and-evaluate/develop-tests'
-const EVALS = 'https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents'
+const EVALS = 'https://www.anthropic.com/research/demystifying-evals-for-ai-agents'
 const PROMPTING = 'https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices'
 const SKILLS = 'https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview'
 const ZDR = 'https://platform.claude.com/docs/en/manage-claude/api-and-data-retention'
 const RESIDENCY = 'https://platform.claude.com/docs/en/manage-claude/data-residency'
 const BATCH = 'https://platform.claude.com/docs/en/build-with-claude/batch-processing'
 const FILES = 'https://platform.claude.com/docs/en/build-with-claude/files'
+const CACHE = 'https://platform.claude.com/docs/en/build-with-claude/prompt-caching'
 const MODELS = 'https://platform.claude.com/docs/en/models/overview'
 const MANAGED_AGENTS = 'https://platform.claude.com/docs/en/managed-agents/overview'
 const PERMISSION_POLICIES = 'https://platform.claude.com/docs/en/managed-agents/permission-policies'
@@ -663,11 +664,11 @@ export const questions: Question[] = [
     skill: 'd5.3',
     type: 'single',
     selectCount: 1,
-    stem: "Harborview Mutual uses Claude to triage auto-insurance claims into fast-track payment or adjuster review, and fast-tracked claims are paid automatically. Leadership wants to fast-track as many claims as possible while keeping wrongly fast-tracked payouts below 0.5%. The current design asks the model for a 0 to 100 confidence score and fast-tracks anything above 80. Which change BEST supports the target?",
+    stem: "Harborview Electronics uses Claude to triage warranty claims into automatic replacement or technician review, and auto-approved replacements ship without further checks. Leadership wants to auto-approve as many claims as possible while keeping wrongly shipped replacements below 0.5%. The current design asks the model for a 0 to 100 confidence score and auto-approves anything above 80. Which change BEST supports the target?",
     options: [
       {
         id: 'A',
-        text: 'Raise the self-reported confidence cutoff from 80 to 95 so that only the decisions the model is most sure about bypass adjusters.',
+        text: 'Raise the self-reported confidence cutoff from 80 to 95 so that only the decisions the model is most sure about bypass technicians.',
         correct: false,
         why: 'Self-reported scores are not calibrated. A higher cutoff gives no measured link to the 0.5% target.',
         trap: 'self-assessment',
@@ -681,14 +682,14 @@ export const questions: Question[] = [
       },
       {
         id: 'C',
-        text: 'Route every claim to an adjuster for the first year, and revisit automation once claim volumes and patterns have stabilized.',
+        text: 'Route every claim to a technician for the first year, and revisit automation once claim volumes and patterns have stabilized.',
         correct: false,
         why: 'This overcorrects and defeats the business goal, when a calibrated escalation policy could meet the target now.',
         trap: 'misplaced-human',
       },
       {
         id: 'D',
-        text: 'Escalate on verifiable criteria (claim value, fraud-rule hits, missing documents), tuned on a labeled eval set.',
+        text: 'Escalate on verifiable criteria (device value, fraud-rule hits, missing proof of purchase), tuned on a labeled eval set.',
         correct: true,
         why: 'Deterministic risk criteria and thresholds calibrated against labeled outcomes make the error rate something you measure and control.',
       },
@@ -821,7 +822,7 @@ export const questions: Question[] = [
     ],
     takeaway: 'Approve deletions and external communications; let reads and reversible drafts flow.',
     difficulty: 1,
-    refs: [AGENTS, CC_IAM],
+    refs: [AGENTS],
   },
   {
     id: 'd5-020',
@@ -944,7 +945,7 @@ export const questions: Question[] = [
         id: 'D',
         text: "Use a platform endpoint or inference profile that runs inference only in the EU, pinned in configuration.",
         correct: true,
-        why: "Residency is met by choosing where inference runs and enforcing it in configuration: for example an EU inference profile or regional endpoint on Amazon Bedrock, or the eu multi-region or a regional endpoint on Google Cloud. Microsoft Foundry currently offers only global and US Data Zone deployments, so it would not meet this clause.",
+        why: "Residency is met by choosing where inference runs and enforcing it in configuration: for example an EU inference profile or regional endpoint on Amazon Bedrock, or the eu multi-region endpoint on Claude Models on Google Cloud (Google managed). Check each surface's current options: today the Claude API's inference_geo offers only global and us, and Microsoft Foundry only Global Standard and US Data Zone deployments, so neither meets this clause.",
       },
     ],
     takeaway: "Residency is met by a platform endpoint that processes in the required region, pinned in configuration; global endpoints, app location, encryption and prompts do not satisfy it.",
@@ -1075,7 +1076,7 @@ export const questions: Question[] = [
     ],
     takeaway: 'Audit obligations need structured, correlated logs of prompts, tool calls, model versions and approver identity in tamper-evident, retained storage.',
     difficulty: 2,
-    refs: [MODELS, CC_IAM],
+    refs: [MODELS],
   },
   {
     id: 'd5-026',
@@ -1169,38 +1170,38 @@ export const questions: Question[] = [
     skill: 'd5.4',
     type: 'single',
     selectCount: 1,
-    stem: "Cinder Engineering built an internal knowledge assistant over its document repositories using RAG. The repositories enforce folder-level permissions, but the ingestion job indexed everything through a service account with full access. An engineer asked about 'compensation bands' and received excerpts from HR documents she cannot open directly. HR staff still need the assistant for their own work. Which change BEST fixes this?",
+    stem: "Cinder Engineering's internal knowledge assistant uses RAG over its document repositories. Each indexed chunk stores the source folder's access list as captured by a nightly ingestion job, and retrieval filters chunks by the requesting user's groups. At 9 a.m. HR removed the Engineering group from a folder of compensation reviews, yet engineers still retrieved excerpts from it that afternoon. Security policy requires permission removals to take effect within 15 minutes. Which change BEST fixes this?",
     options: [
       {
         id: 'A',
-        text: 'Tell the model in the system prompt never to disclose HR or compensation details to employees outside HR.',
+        text: 'Tell the model in the system prompt to withhold compensation content from anyone outside HR, whatever retrieval returns.',
         correct: false,
-        why: 'The documents are still retrieved into context. Prompt rules are not access control.',
+        why: 'The excerpts are still retrieved into context, and the model cannot see the folder\'s current permissions. Prompt rules are not access control.',
         trap: 'prompt-only',
       },
       {
         id: 'B',
-        text: 'Remove the HR folders from the index entirely and leave the rest of the ingestion approach unchanged.',
+        text: 'Run the ingestion job every hour instead of nightly, so the stored access lists are refreshed many times a day.',
         correct: false,
-        why: 'This patches one symptom. Other restricted folders still leak, and HR staff lose a legitimate capability.',
+        why: 'Hourly refreshes still leave removed users with access for up to an hour, which breaks the 15-minute requirement.',
         trap: 'ignores-constraint',
       },
       {
         id: 'C',
-        text: 'Log every query that mentions salary topics and send the HR director a weekly report of who asked.',
+        text: 'Log every query that returns compensation content and send the HR director a daily report of who received excerpts.',
         correct: false,
-        why: 'Logging is detective. Restricted content is still disclosed.',
+        why: 'Logging is detective. Restricted content has already been disclosed by the time the report arrives.',
         trap: 'after-the-fact',
       },
       {
         id: 'D',
-        text: 'Store source ACLs with each chunk and filter retrieval by the requesting user\'s identity and groups.',
+        text: "Check retrieved chunks against the source's current permissions at query time, or push permission changes to the index.",
         correct: true,
-        why: 'Permission-aware retrieval mirrors the source system\'s access control, so users only ever retrieve what they could open.',
+        why: 'The filter design is sound; its access lists are stale. Checking live source permissions at query time, or propagating permission changes to the index within minutes, makes removals take effect inside the window.',
       },
     ],
-    takeaway: 'RAG must enforce the source system\'s access control at retrieval time using the end user\'s identity.',
-    difficulty: 1,
+    takeaway: 'Permission-aware retrieval must reflect current source permissions; access lists copied at ingestion go stale, so check them at query time or sync changes promptly.',
+    difficulty: 2,
     refs: [RAG, MCP_AUTH],
   },
 
@@ -1837,39 +1838,39 @@ export const questions: Question[] = [
     skill: 'd5.4',
     type: 'single',
     selectCount: 1,
-    stem: "Marlow Health Analytics has a zero-data-retention (ZDR) arrangement for its Claude API organization, and its customer contracts prohibit any provider-side retention of patient-derived text. To cut costs, an architect proposes moving nightly report generation to the Message Batches API and storing reusable reference PDFs with the Files API so they need not be re-sent. Finance likes the savings. Which response BEST fits the contractual constraint?",
+    stem: "Marlow Analytics has a zero-data-retention (ZDR) arrangement for its Claude API organization, and its customer contracts prohibit any provider-side retention of client documents. Each night it generates about 300 reports in a back-to-back run on the synchronous Messages API, and every request re-sends the same 40,000-token set of reference PDFs inline. Finance wants input costs cut this quarter. Which cost lever BEST fits the contractual constraint?",
     options: [
       {
         id: 'A',
-        text: "Adopt both features, since a ZDR arrangement applies to every endpoint the organization calls with its API key.",
+        text: "Move the nightly run to the Message Batches API, which the ZDR arrangement covers because it uses the Messages API.",
         correct: false,
-        why: "ZDR eligibility is per feature. Batch results are kept for 29 days and uploaded files until they are deleted, and both features are listed as not ZDR-eligible.",
+        why: "ZDR eligibility is per feature, and the Batch API is listed as not eligible: results are kept for 29 days.",
         trap: 'wrong-fact',
       },
       {
         id: 'B',
-        text: "Adopt both features, and delete batch results and uploaded files through the API as soon as each nightly job ends.",
+        text: "Upload the reference PDFs once through the Files API and reference them by file ID instead of re-sending them.",
         correct: false,
-        why: "Deleting afterwards still means the provider held patient-derived data between requests, which the contract forbids.",
+        why: "Sound for cost in general, but uploaded files are stored until deleted and the Files API is not ZDR-eligible, so the contract rules it out.",
         trap: 'ignores-constraint',
       },
       {
         id: 'C',
-        text: "Adopt both features, and tell the model in the system prompt not to retain any patient-derived content it processes.",
+        text: "Run the nightly jobs in a second API organization without ZDR, where the Batches and Files APIs can be used.",
         correct: false,
-        why: "Retention is a platform storage property. The model cannot control it, so this instruction has no effect.",
-        trap: 'prompt-only',
+        why: "The contract binds the firm, not one organization. Moving the same client documents to an organization with standard retention breaks it.",
+        trap: 'ignores-constraint',
       },
       {
         id: 'D',
-        text: "Keep the nightly jobs on the synchronous Messages API and send PDFs inline, since Batches and Files are not ZDR-eligible.",
+        text: "Put a cache breakpoint after the reference PDFs so later requests in the run read that prefix from the prompt cache.",
         correct: true,
-        why: "Both features store data on the provider side and are outside ZDR, so the contract rules them out. Savings have to come from levers that do not retain data.",
+        why: "Prompt caching is ZDR-eligible: prompts and outputs are not stored, and only in-memory cache representations are held for the cache TTL. Back-to-back requests keep the 5-minute cache warm, so the 40,000-token prefix is billed at the cache-read rate.",
       },
     ],
-    takeaway: "ZDR is checked per feature: the Batch API, Files API, Agent Skills, the MCP connector and Managed Agents retain data and are not ZDR-eligible.",
+    takeaway: "Under ZDR, choose cost levers that store nothing at rest: prompt caching is eligible, while the Batch and Files APIs retain data and are not.",
     difficulty: 2,
-    refs: [ZDR, BATCH, FILES],
+    refs: [ZDR, CACHE, BATCH, FILES],
   },
   {
     id: 'd5-045',
@@ -1929,7 +1930,7 @@ export const questions: Question[] = [
         id: 'A',
         text: "Enable Claude Code's Bash sandbox with network access limited to approved domains, enforced through managed settings.",
         correct: true,
-        why: "The sandbox restricts network access for every process a command spawns, so any tool or script is blocked from unapproved hosts, and managed settings stop developers loosening it.",
+        why: "The sandbox restricts network access for every process a command spawns, so any tool or script is held to the allowed hosts. Managed settings stop developers loosening it: lock the domain list to managed settings (allowManagedDomainsOnly) and turn off the unsandboxed-retry escape hatch (allowUnsandboxedCommands: false).",
       },
       {
         id: 'B',

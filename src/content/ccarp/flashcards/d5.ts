@@ -234,7 +234,7 @@ export const flashcards: Flashcard[] = [
     domain: 'd5',
     skill: 'd5.1',
     front: "How do you stop Claude Code from exfiltrating data with curl, python or any other command?",
-    back: "Enable the Bash sandbox with network access limited to approved domains, enforced through managed settings. Command-pattern deny rules miss variants, and prompts can be overridden.",
+    back: "Enable the Bash sandbox with network access limited to approved domains, and lock it in managed settings (domain list managed-only, unsandboxed retries off). Command-pattern deny rules miss variants, and prompts can be overridden.",
   },
   {
     id: 'd5-f033',

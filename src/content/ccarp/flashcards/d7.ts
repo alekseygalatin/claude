@@ -28,7 +28,7 @@ export const flashcards: Flashcard[] = [
     domain: 'd7',
     skill: 'd7.1',
     front: 'Which managed keys lock down plugin sources?',
-    back: 'strictKnownMarketplaces (allowlist of marketplace sources; [] blocks all), blockedMarketplaces (blocklist, checked first), and disableSideloadFlags (rejects --plugin-dir and similar). enabledPlugins false blocks a single plugin.',
+    back: 'strictKnownMarketplaces (allowlist of marketplace sources; [] blocks all), blockedMarketplaces (blocklist, checked before anything downloads), and disableSideloadFlags (rejects --plugin-dir and similar). enabledPlugins false blocks a single plugin.',
   },
   {
     id: 'd7-f005',
@@ -65,7 +65,7 @@ export const flashcards: Flashcard[] = [
     domain: 'd7',
     skill: 'd7.2',
     front: 'Name the Claude Code permission modes.',
-    back: 'default (Manual; prompts), acceptEdits (auto-accepts file edits and common fs commands), plan (explore, no source edits), auto (classifier reviews actions), dontAsk (denies anything that would prompt), bypassPermissions (skips prompts; isolated environments only).',
+    back: 'default (Manual; prompts), acceptEdits (auto-accepts file edits and common fs commands), plan (explore and propose; file edits wait for plan approval, but shell commands can still change files), auto (classifier reviews actions), dontAsk (denies anything that would prompt), bypassPermissions (skips prompts; isolated environments only).',
   },
   {
     id: 'd7-f010',
@@ -86,7 +86,7 @@ export const flashcards: Flashcard[] = [
     domain: 'd7',
     skill: 'd7.2',
     front: 'Agent SDK: what does omitting settingSources do, and when should you pass []?',
-    back: 'Omitted = load user, project and local settings, CLAUDE.md and .claude/ skills/agents like the CLI. Pass [] (and isolate the filesystem) for deterministic or multi-tenant agents; managed policy still loads.',
+    back: 'Omitted = load user, project and local settings, CLAUDE.md and .claude/ skills/agents like the CLI. Pass [] (isolate the filesystem and disable auto memory too) for reproducible or multi-tenant agents; managed policy still loads.',
   },
   {
     id: 'd7-f013',

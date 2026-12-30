@@ -9,7 +9,7 @@ const MODEL_IDS = `${DOCS}/about-claude/models/model-ids-and-versions`
 const API_VERSIONS = `${DOCS}/api/versioning`
 const RETENTION = `${DOCS}/manage-claude/api-and-data-retention`
 const ERRORS = `${DOCS}/api/errors`
-const AGENTS = 'https://www.anthropic.com/engineering/building-effective-agents'
+const AGENTS = 'https://www.anthropic.com/research/building-effective-agents'
 
 export const questions: Question[] = [
   // ───────────────────── d6.1 Architecture Decision Records ─────────────────────
@@ -144,7 +144,7 @@ export const questions: Question[] = [
       { id: 'B', text: 'The assistant will never state information that is not supported by the knowledge base', correct: true, why: 'Zero hallucination cannot be guaranteed. It should be reframed as a measured groundedness rate with citations, abstention and escalation.' },
       { id: 'C', text: 'Groundedness of at least 95% on a monthly sample of 500 conversations reviewed against the knowledge base', correct: false, why: 'This is a measured quality target with a defined sample and method, which the team can monitor and act on.', trap: 'overpromise' },
       { id: 'D', text: 'Every response will be delivered within exactly 2 seconds regardless of traffic volume', correct: true, why: 'Fixed latency regardless of load ignores tail latency, rate limits and peaks. It should be a percentile target at a stated load with defined degradation.' },
-      { id: 'E', text: 'Any conversation that fails the grounding check will be handed to a human agent within 3 minutes', correct: false, why: 'This is an operational commitment the team controls through staffing and routing, not a promise about model output.', trap: 'overpromise' },
+      { id: 'E', text: '95% of conversations failing the grounding check reach a human agent within 3 minutes in staffed hours', correct: false, why: 'This is a measured operational target with stated conditions, which the team controls through staffing and routing; it promises nothing about model output.', trap: 'overpromise' },
     ],
     takeaway: 'Flag absolute promises about model behavior or fixed latency under any load; supportable SLAs use measured targets, stated conditions and fallbacks.',
     difficulty: 2,
@@ -158,7 +158,7 @@ export const questions: Question[] = [
     selectCount: 1,
     stem: "A state benefits agency working with Halberd Consulting requires that its eligibility pre-screening assistant 'produce identical output for identical input, so decisions can be reproduced on appeal.' A junior engineer proposes pinning the model snapshot and prompt version and promising that rerunning any past case reproduces its output exactly. Appeals must show exactly what the applicant was told and why, and eligibility rules are published in statute. Which approach should the architect recommend?",
     options: [
-      { id: 'A', text: 'Pin the snapshot and prompt, and commit contractually that rerunning a case gives identical output', correct: false, why: 'Pinning removes version drift but generation is still not guaranteed to be identical, and the sampling parameters once used to reduce variation are no longer accepted by the current API, so this promises what the system cannot ensure.', trap: 'overpromise' },
+      { id: 'A', text: 'Pin the snapshot and prompt, and commit contractually that rerunning a case gives identical output', correct: false, why: 'Pinning removes version drift but generation is still not guaranteed to be identical, and the latest API version (2026-10-21) rejects the sampling parameters once used to reduce variation, so this promises what the system cannot ensure.', trap: 'overpromise' },
       { id: 'B', text: 'Run each request three times and return the most common answer to approximate deterministic behavior', correct: false, why: 'Majority voting reduces variance but still cannot guarantee identical results, and it triples cost.', trap: 'wrong-root-cause' },
       { id: 'C', text: 'Tell the agency that reproducibility is impossible with AI and that appeals will need to be decided manually', correct: false, why: 'This overstates the limitation; recording outputs and using deterministic rules meets the actual appeal need.', trap: 'misplaced-human' },
       { id: 'D', text: 'Persist each output with its inputs and versions, and decide eligibility in deterministic code', correct: true, why: 'Reproducibility for appeals comes from persisting what was actually said and keeping the determinative logic deterministic, not from promising identical regeneration.' },
